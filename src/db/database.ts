@@ -552,6 +552,107 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (pull_id, channel_id)
   );
   `,
+  `
+  -- XP. Every award is an event; totals per period and source are kept alongside for fast leaderboards.
+  CREATE TABLE xp_settings (
+    guild_id TEXT PRIMARY KEY,
+    settings_json TEXT NOT NULL
+  );
+  CREATE TABLE xp_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    source TEXT NOT NULL,
+    base INTEGER NOT NULL,
+    multiplier REAL NOT NULL DEFAULT 1,
+    amount INTEGER NOT NULL,
+    channel_id TEXT,
+    ref TEXT,
+    actor_id TEXT,
+    reason TEXT,
+    created_at INTEGER NOT NULL
+  );
+  CREATE UNIQUE INDEX xp_events_ref ON xp_events (guild_id, ref) WHERE ref IS NOT NULL;
+  CREATE INDEX xp_events_user ON xp_events (guild_id, user_id, source, created_at);
+  -- period: 'life', 'd:<date>', 'w:<key>', 'm:<YYYY-MM>'. source: a source, or 'all'.
+  CREATE TABLE xp_totals (
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    period TEXT NOT NULL,
+    source TEXT NOT NULL,
+    amount INTEGER NOT NULL,
+    PRIMARY KEY (guild_id, period, source, user_id)
+  );
+  -- kind: 'level' (given at a level), 'blacklist' (earns no XP), 'multiplier', 'hidden' (left off leaderboards).
+  CREATE TABLE xp_roles (
+    guild_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    role_id TEXT NOT NULL,
+    level INTEGER,
+    multiplier REAL,
+    PRIMARY KEY (guild_id, kind, role_id)
+  );
+  -- Level roles the bot gave. preexisting = the member already had it, so it is never taken away.
+  CREATE TABLE xp_role_grants (
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    role_id TEXT NOT NULL,
+    preexisting INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (guild_id, user_id, role_id)
+  );
+  -- Each member's roles as last seen, so multipliers and blacklists work outside Discord events.
+  CREATE TABLE xp_member_roles (
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    roles_json TEXT NOT NULL,
+    PRIMARY KEY (guild_id, user_id)
+  );
+  -- Members whose level changed: level roles to sync and a level-up to announce.
+  CREATE TABLE xp_pending (
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    announce_level INTEGER,
+    PRIMARY KEY (guild_id, user_id)
+  );
+  CREATE TABLE xp_members (
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    hide_leaderboard INTEGER NOT NULL DEFAULT 0,
+    theme TEXT,
+    PRIMARY KEY (guild_id, user_id)
+  );
+  CREATE TABLE xp_boosters (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    multiplier REAL NOT NULL,
+    starts_at INTEGER NOT NULL,
+    ends_at INTEGER NOT NULL,
+    target_type TEXT NOT NULL,
+    target_id TEXT,
+    sources_json TEXT NOT NULL,
+    priority INTEGER NOT NULL DEFAULT 0,
+    max_total REAL,
+    created_by TEXT NOT NULL,
+    reason TEXT,
+    announced_start INTEGER NOT NULL DEFAULT 0,
+    announced_end INTEGER NOT NULL DEFAULT 0
+  );
+  -- Weekly or monthly leaderboards reset early by staff.
+  CREATE TABLE xp_period_resets (
+    guild_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    reset_at INTEGER NOT NULL
+  );
+  -- Candy becomes XP: everyone's balance carries over as lifetime XP.
+  INSERT INTO xp_events (guild_id, user_id, source, base, amount, ref, reason, created_at)
+    SELECT guild_id, user_id, 'migration', balance, balance, 'migration:' || user_id, 'Candy balance carried over to XP', CAST(strftime('%s','now') AS INTEGER) * 1000
+    FROM candy_balances WHERE balance > 0;
+  INSERT INTO xp_totals (guild_id, user_id, period, source, amount)
+    SELECT guild_id, user_id, 'life', 'all', balance FROM candy_balances WHERE balance > 0;
+  INSERT INTO xp_totals (guild_id, user_id, period, source, amount)
+    SELECT guild_id, user_id, 'life', 'migration', balance FROM candy_balances WHERE balance > 0;
+  `,
 ];
 
 export function migrate(db: DB): void {

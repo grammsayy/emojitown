@@ -13,6 +13,7 @@ ENV NODE_ENV=production DATABASE_PATH=/data/emojitown.db
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY content ./content
+COPY assets ./assets
 COPY package.json ./
 VOLUME ["/data"]
 CMD ["node", "dist/src/index.js"]

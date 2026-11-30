@@ -4,6 +4,7 @@ import { getConfig } from './config.js';
 import { tx, type Ctx } from './context.js';
 import { UserError } from './errors.js';
 import { paginate, rankRows, type Page, type Ranked } from './ranking.js';
+import { awardXp } from './xp.js';
 
 export type CandySource = 'halloween' | 'advent' | 'townle' | 'staff' | 'reversal';
 
@@ -111,7 +112,33 @@ export function applyCandy(ctx: Ctx, input: CreditInput): { txn: CandyTxn; dupli
         input.reversesId ?? null,
         ctx.now(),
       );
-    return { txn: getTxn(ctx, input.guildId, Number(info.lastInsertRowid))!, duplicate: false };
+    const txn = getTxn(ctx, input.guildId, Number(info.lastInsertRowid))!;
+    mirrorAsXp(ctx, txn);
+    return { txn, duplicate: false };
+  });
+}
+
+/**
+ * Candy is now XP: the games still count their rewards (and daily limits) in
+ * this ledger, and every credit is mirrored as XP. Game rewards are scaled
+ * by the member's XP multiplier; staff changes are exact. Undoing a
+ * transaction takes back exactly the XP it gave.
+ */
+function mirrorAsXp(ctx: Ctx, txn: CandyTxn): void {
+  let base = txn.amount;
+  if (txn.source === 'reversal' && txn.reversesId) {
+    const given = ctx.db.prepare('SELECT amount FROM xp_events WHERE guild_id = ? AND ref = ?').get(txn.guildId, `candy:${txn.reversesId}`) as { amount: number } | undefined;
+    if (!given) return;
+    base = -given.amount;
+  }
+  awardXp(ctx, {
+    guildId: txn.guildId,
+    userId: txn.userId,
+    source: txn.source === 'staff' || txn.source === 'reversal' ? 'manual' : 'game',
+    base,
+    ref: `candy:${txn.id}`,
+    actorId: txn.actorId,
+    reason: txn.reason ?? txn.source,
   });
 }
 

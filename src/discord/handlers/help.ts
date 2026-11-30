@@ -6,6 +6,7 @@ import { reply, type HandlerSet } from '../interaction.js';
 import { isAdmin, isModerator } from '../runtime.js';
 import { COLORS, embed, field } from '../ui.js';
 import { townleHelp } from './townle.js';
+import { xpHelp } from './xp.js';
 
 /** Staff commands, shown in /help only to people who can use them. */
 const ADMIN_HELP = [
@@ -59,7 +60,7 @@ export const helpHandlers: HandlerSet = {
           ],
         });
       }
-      if (game === 'townle') return reply(i, { embeds: [townleHelp(bot, i.guildId)] });
+      if (game === 'townle') return reply(i, { embeds: [townleHelp(bot, i.guildId).addFields(support)] });
       if (game === 'advent') {
         return reply(i, {
           embeds: [
@@ -75,6 +76,7 @@ export const helpHandlers: HandlerSet = {
           ],
         });
       }
+      if (game === 'xp' || game === 'candy') return reply(i, { embeds: [xpHelp(bot, i.guildId).addFields(support)] });
       if (game === 'candy') {
         return reply(i, {
           embeds: [
@@ -97,7 +99,8 @@ export const helpHandlers: HandlerSet = {
             field('❄️ Snowball Fights', '`/collect` · `/throw` · `/stats` · `/snowball leave|join`'),
             field('🎃 Trick or Treat', '`/trick` · `/treat` · `/inventory`'),
             field('🎄 Advent Calendar', '`/advent`'),
-            field(`${cur.emoji} ${currencyTitle(cur)}`, '`/candy`'),
+            field('⭐ XP and levels', '`/xp rank` · `/xp leaderboard` · `/xp boost` · `/xp privacy`'),
+            field('🏙️ Townle', '`/townle play` · `/townle guess` · `/townle stats` (while it runs)'),
             field('For everything', "`/leaderboard` · `/events` (what's running)"),
             support,
             ...staffFields,

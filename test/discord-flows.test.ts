@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_HALLOWEEN_PACK } from '../src/content/defaultHalloween.js';
-import { getBalance } from '../src/domain/candy.js';
+import { totalXp } from '../src/domain/xp.js';
 import { getConfig } from '../src/domain/config.js';
 import { getCurrentEvent, getEvent, listEvents } from '../src/domain/events.js';
 import { recordActivity } from '../src/domain/halloween.js';
@@ -66,7 +66,7 @@ describe('permissions', () => {
     expect(text(await w.staff('alice', 'season halloween', { channel: 'spooky' }))).toContain('Only server administrators');
     expect(text(await w.staff('alice', 'game pause', { game: 'halloween', reason: 'x' }))).toContain('Only event staff');
     w.members.get('mod')!.roles.cache.set('staff', true);
-    expect(text(await w.staff('mod', 'player history', { member: 'bob' }))).toContain('Candy history');
+    expect(text(await w.staff('mod', 'player history', { member: 'bob' }))).toContain('XP history');
     expect(text(await w.staff('mod', 'adjust candy', { member: 'bob', amount: 5, reason: 'y' }))).toContain('Only server administrators');
   });
 
@@ -78,8 +78,8 @@ describe('permissions', () => {
     const cancel = findCustomId(calls.at(-1)!.payload, 'cx|')!;
     expect(text(await w.button('alice', token))).toContain('Only the staff member who ran the command');
     expect(text(await w.button('alice', cancel))).toContain('Only the staff member who ran the command');
-    expect(getBalance(w.ctx, 'g1', 'bob')).toBe(0);
-    expect(text(await w.button('owner', token))).toContain("**<@bob>'s candy:** 0 → 5");
+    expect(totalXp(w.ctx, 'g1', 'bob')).toBe(0);
+    expect(text(await w.button('owner', token))).toContain("**<@bob>'s XP:** 0 → 5");
   });
 });
 
@@ -125,13 +125,13 @@ describe('Halloween, set up with one command', () => {
     expect(JSON.stringify(post.payload)).toContain('TRICK');
     const enc = post.message;
     w.ctx.rolls = [0.99, 0];
-    expect(text(await w.button('alice', findCustomId(post.payload, 'hw|trick|')!, enc))).toContain('+5 candy');
+    expect(text(await w.button('alice', findCustomId(post.payload, 'hw|trick|')!, enc))).toContain('+5 XP');
     const card = JSON.stringify(enc.payload);
     expect(card).toContain('Happy Halloween!');
     expect(card).toContain('As a thank you for the trick');
     expect(card).toContain('**Alice**'); // names, not mentions: phones can't always show mentions in embeds
     expect(card).toContain('It has been added to your inventory.');
-    expect(card).toContain('+5 candy');
+    expect(card).toContain('+5 XP');
     expect(w.members.get('alice')!.roles.cache.has('champ')).toBe(true);
 
     // Member views.
@@ -317,7 +317,7 @@ describe('Advent Calendar', () => {
     await w.tick();
     const post = w.sent.find((s) => s.channelId === 'advent')!;
     expect(JSON.stringify(post.payload)).toContain('Door 1 is open');
-    expect(text(await w.button('alice', findCustomId(post.payload, 'adv|open|')!, post.message))).toContain('10 candy');
+    expect(text(await w.button('alice', findCustomId(post.payload, 'adv|open|')!, post.message))).toContain('10 XP');
     expect(text(await w.command('alice', 'advent'))).toContain('already opened');
 
     // Edits to a live calendar need a reason.
@@ -327,12 +327,10 @@ describe('Advent Calendar', () => {
     await w.tick();
     expect(JSON.stringify(w.sent.filter((s) => s.channelId === 'advent')[1]!.payload)).toContain('3 Advent doors are open');
     expect(text(await w.select('bob', `adv|pick|${getCurrentEvent(w.ctx, 'g1', 'advent')!.id}`, ['3']))).toContain('Reveal Answer');
-    expect(text(await w.command('bob', 'advent', { day: 4 }))).toContain('10 candy');
+    expect(text(await w.command('bob', 'advent', { day: 4 }))).toContain('10 XP');
 
-    const candy = await w.command('bob', 'candy');
-    expect(text(candy)).toContain('Balance: **20 candy**');
-    expect(text(await w.button('bob', findCustomId(candy[0]!.payload, 'candy|hist|')!))).toContain('Advent door 4');
-    expect(text(await w.command('bob', 'leaderboard', { game: 'candy' }))).toContain('**Alice**');
+    expect(totalXp(w.ctx, 'g1', 'bob')).toBe(20); // door XP: candy is XP now
+    expect(text(await w.command('bob', 'leaderboard', { game: 'xp' }))).toContain('**Alice**');
     expect(text(await w.staff('owner', 'game repost-door', { day: 4 }))).toContain('posted again');
   });
 });
@@ -341,7 +339,7 @@ describe('help and export', () => {
   it('help covers every game and includes the support link; export returns a file', async () => {
     const w = new World('2026-12-05T12:00:00Z');
     await serverSetup(w);
-    for (const game of [null, 'snowball', 'halloween', 'advent', 'candy']) {
+    for (const game of [null, 'snowball', 'halloween', 'advent', 'xp', 'townle']) {
       expect(text(await w.command('alice', 'help', { game }))).toContain('#help');
     }
     await w.staff('owner', 'season snowball', { channel: 'snow' });
@@ -355,7 +353,7 @@ describe('command visibility follows which games are live', () => {
   it('shows only the live game’s commands, and reports when they appear or disappear', async () => {
     const w = new World('2026-10-05T12:00:00Z');
     await w.tick();
-    expect(w.registered).toEqual(['admin', 'candy', 'events', 'help', 'leaderboard', 'pullroom']);
+    expect(w.registered).toEqual(['admin', 'events', 'help', 'leaderboard', 'pullroom', 'xp']);
 
     const setup = await w.staff('owner', 'season halloween', { channel: 'spooky' });
     expect(text(setup)).toContain('**Member commands:** now showing /inventory, /treat, /trick');
@@ -432,7 +430,7 @@ describe('custom Halloween visitors and classes', () => {
     const added = await w.modal('owner', calls[0]!.payload.custom_id, { name: 'Ghosty', greeting: 'Boo! Ghosty floats in.', trick: '{name} wants a spooky TRICK!', item: 'Ghost Pin' });
     const t = text(added);
     expect(t).toContain('**Visitor:** none → Ghosty');
-    expect(t).toContain('**Class:** 🟣 Rare (+5 bonus candy)');
+    expect(t).toContain('**Class:** 🟣 Rare (+5 bonus XP)');
     expect(t).toContain('**Picture:** added');
     expect(t).toContain('**Collectible:** Ghost Pin');
     expect(t).toContain('40 are built-in placeholders');
@@ -456,18 +454,18 @@ describe('custom Halloween visitors and classes', () => {
     expect(post.payload.files).toHaveLength(1);
 
     const win = await w.button('alice', findCustomId(post.payload, 'hw|trick|')!, post.message);
-    expect(text(win)).toContain('+10 candy (includes +5 🟣 Rare bonus)');
+    expect(text(win)).toContain('+10 XP (includes +5 🟣 Rare bonus)');
     const card = JSON.stringify(post.message.payload);
     expect(card).toContain('Ghosty swirls happily and gives **Alice** one **Ghost Pin**!');
     expect(card).toContain('This item is rare! Hold on to it tight.');
     expect(card).toContain('"image":{"url":"attachment://');
-    expect(getBalance(w.ctx, 'g1', 'alice')).toBe(10);
+    expect(totalXp(w.ctx, 'g1', 'alice')).toBe(10);
     expect(text(await w.command('alice', 'inventory'))).toContain('Ghost Pin');
 
     // Editing reports the change; classes can be tuned.
     const edit = await w.staff('owner', 'visitor edit', { visitor: 'ghosty', class: 'legendary' });
     expect(text(await w.modal('owner', edit[0]!.payload.custom_id, { name: 'Ghosty', greeting: 'Boo! Ghosty floats in.', trick: '{name} wants a spooky TRICK!', item: 'Ghost Pin' }))).toContain(
-      '**Class:** 🟣 Rare → 🟡 Legendary (+10 bonus candy)',
+      '**Class:** 🟣 Rare → 🟡 Legendary (+10 bonus XP)',
     );
     expect(text(await w.staff('owner', 'visitor class', { class: 'legendary', chance: 5, bonus_candy: 25 }))).toContain('+10 → +25');
     expect(text(await w.staff('owner', 'visitor class', { class: 'legendary', chance: 5, bonus_candy: 25 }))).toContain('Nothing changed');
@@ -515,7 +513,7 @@ describe('message previews', () => {
     for (const c of all) for (const r of c.payload.components ?? []) for (const b of r.components) expect(b.disabled).toBe(true);
     // Nothing was saved.
     expect(w.ctx.db.prepare('SELECT COUNT(*) n FROM hw_encounters').get()).toEqual({ n: 0 });
-    expect(getBalance(w.ctx, 'g1', 'owner')).toBe(0);
+    expect(totalXp(w.ctx, 'g1', 'owner')).toBe(0);
 
     const pub = await w.staff('owner', 'game preview', { game: 'snowball', message: 'hit', public: true });
     expect(pub.find((c) => c.type !== 'update')!.payload.flags).toBeUndefined();
@@ -553,7 +551,7 @@ describe('player items and wipes', () => {
     expect(text(ask)).toContain("can't be undone");
     expect(text(await confirmLast(w, 'mod', ask))).toContain("<@alice>'s collection in Halloween 2026:** 1 item → 0");
     expect(text(await w.staff('mod', 'player wipe-items', { member: 'alice', reason: 'again' }))).toContain('Nothing changed');
-    expect(getBalance(w.ctx, 'g1', 'alice')).toBe(7);
+    expect(totalXp(w.ctx, 'g1', 'alice')).toBe(7);
 
     // Wiping everyone is admin-only.
     expect(text(await w.staff('mod', 'season wipe-items', { reason: 'reset' }))).toContain('Only server administrators');
@@ -599,10 +597,8 @@ describe('staff menus', () => {
     w.members.get('mod')!.roles.cache.set('staff', true);
 
     expect(text(await w.command('alice', 'admin game', { game: 'halloween' }))).toContain('Only event staff');
-    // Staff see only what they may do: in /admin server that's renaming candy.
-    const modServer = text(await w.command('mod', 'admin server'));
-    expect(modServer).toContain('pact|server|currency');
-    expect(modServer).not.toContain('pact|server|edit');
+    // Staff see only what they may do: /admin server has only admin settings.
+    expect(text(await w.command('mod', 'admin server'))).toContain('Only event staff');
 
     const modSeason = options(await w.command('mod', 'admin game', { game: 'halloween' }));
     expect(modSeason).toEqual(expect.arrayContaining(['pause', 'resume', 'preview-halloween', 'send-visitor-away', 'fix-champion']));
@@ -638,6 +634,7 @@ describe('staff menus', () => {
       });
       for (const a of withForm) {
         if (a.id === 'export-data' && panel.name !== 'halloween') continue; // nothing to export before setup
+        if (a.id === 'booster-end') continue; // nothing to end before a booster exists
         const calls = await w.select('owner', `panel|${panel.name}`, [a.id]);
         const modal = calls.find((c) => c.type === 'modal');
         expect(modal, `${panel.name}/${a.id}: ${text(calls)}`).toBeDefined();

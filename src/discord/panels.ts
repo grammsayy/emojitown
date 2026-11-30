@@ -29,7 +29,7 @@ import { activeVisitors, visitorClass } from '../domain/halloween.js';
 import { currentPack, isPlaceholder } from '../domain/visitors.js';
 import { listItemRewards } from '../domain/rewards.js';
 import { currencyFor, DEFAULT_CURRENCY, getCurrencySettings, type Currency } from '../domain/currency.js';
-import { reply, type ChatHandler, type ChatInput, type Component, type HandlerSet, type Modal } from './interaction.js';
+import { askConfirm, reply, type ChatHandler, type ChatInput, type Component, type HandlerSet, type Modal } from './interaction.js';
 import { assertLevel, isAdmin, isModerator, type Bot, type Level } from './runtime.js';
 import { button, cid, COLORS, embed, field, row, truncate } from './ui.js';
 import { manageActions, statusEmbed } from './handlers/manage.js';
@@ -37,6 +37,8 @@ import { TEST_MESSAGES } from './handlers/messageTest.js';
 import { visitorActions } from './handlers/visitors.js';
 import { townlePanel } from './handlers/townle.js';
 import { pullroomPanel } from './handlers/pullroom.js';
+import { xpPanel } from './handlers/xp.js';
+import { totalXp } from '../domain/xp.js';
 
 // Staff tools are menus: `/admin game halloween` shows what is going on and a list of
 // actions; picking one opens a form with only the fields that action needs.
@@ -648,17 +650,30 @@ const LIB: Record<'settings' | 'season' | 'visitor' | 'player', Panel> = {
       },
       {
         id: 'candy',
-        label: 'Give or take candy (admins)',
-        description: 'A negative amount takes candy away. Asks to confirm',
-        emoji: '🍬',
+        label: 'Give or take XP (admins)',
+        description: 'A negative amount takes XP away (same as /xp add)',
+        emoji: '⭐',
         level: 'admin',
         fields: () => [memberField, { kind: 'number', id: 'amount', label: 'Amount', description: 'e.g. 25 or -10', min: -1000000, max: 1000000, required: true }, reasonField],
-        run: run('adjust candy'),
+        run: async (bot, i) => {
+          const user = i.options.getUser('member', true)!;
+          const amount = i.options.getInteger('amount', true)!;
+          const reason = i.options.getString('reason', true)!;
+          if (!reason.trim()) throw new UserError('A reason is required.');
+          const now = totalXp(bot.ctx, i.guildId, user.id);
+          await askConfirm(
+            bot,
+            i,
+            'xp.adjust',
+            { userId: user.id, amount, reason },
+            embed(COLORS.staff, amount > 0 ? `Give ${amount} XP?` : `Take ${-amount} XP?`, `**<@${user.id}>'s XP:** ${now} → ${Math.max(0, now + amount)}\n**Reason:** ${reason}`),
+          );
+        },
       },
       {
         id: 'undo-candy',
-        label: 'Undo a candy transaction (admins)',
-        description: 'Transaction numbers are in History',
+        label: 'Undo a game reward (admins)',
+        description: 'Takes back the XP of one reward. Numbers are in History',
         emoji: '↩️',
         level: 'admin',
         fields: () => [{ kind: 'number', id: 'transaction', label: 'Transaction number', description: 'e.g. 42', min: 1, max: 1_000_000_000, required: true }, reasonField],
@@ -750,7 +765,7 @@ export const PANELS: Record<string, Panel> = {
   server: {
     name: 'server',
     intro: (bot, guild) => statusEmbed(bot, guild, true),
-    actions: [pick(LIB.settings, 'edit'), pick(LIB.season, 'currency')],
+    actions: [pick(LIB.settings, 'edit')],
   },
   halloween: {
     name: 'halloween',
@@ -789,6 +804,7 @@ export const PANELS: Record<string, Panel> = {
   },
   townle: townlePanel,
   pullroom: pullroomPanel,
+  xp: xpPanel,
   player: LIB.player,
 };
 
@@ -1055,6 +1071,7 @@ export const panelHandlers: HandlerSet = {
     'admin game': openPanel,
     'admin player': openPanel,
     'pullroom admin': openPanel,
+    'xp admin': openPanel,
   },
   components: {
     // Menu pick: `panel|<panel>` with the action as the selected value.

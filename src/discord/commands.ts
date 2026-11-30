@@ -75,6 +75,50 @@ const townleCommand = command('townle', 'Townle: the daily emoji puzzle')
   )
   .addSubcommand((s) => s.setName('stats').setDescription('Your Townle stats and streak'));
 
+const BOARD_CHOICES = [
+  { name: 'All time', value: 'lifetime' },
+  { name: 'This week', value: 'weekly' },
+  { name: 'This month', value: 'monthly' },
+  { name: 'Voice', value: 'voice' },
+  { name: 'Game wins', value: 'game' },
+  { name: 'Reactions', value: 'reaction' },
+  { name: 'GIFs', value: 'gif' },
+  { name: 'Most improved this week', value: 'improved' },
+];
+
+/** XP: member parts, plus `add` (admins) and `admin` (the staff menu). The bot checks those two itself. */
+const xpCommand = command('xp', 'XP and levels: your rank, leaderboards, boosters')
+  .addSubcommand((s) =>
+    s
+      .setName('rank')
+      .setDescription('Your rank card (or someone else\'s)')
+      .addUserOption((o) => o.setName('member').setDescription('Whose card (default: you)'))
+      .addStringOption((o) => o.setName('theme').setDescription('Switch your cards to light or dark').addChoices({ name: 'Dark', value: 'dark' }, { name: 'Light', value: 'light' })),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('leaderboard')
+      .setDescription('XP standings')
+      .addStringOption((o) => o.setName('type').setDescription('Which leaderboard (default: all time)').addChoices(...BOARD_CHOICES))
+      .addIntegerOption((o) => o.setName('page').setDescription('Page').setMinValue(1)),
+  )
+  .addSubcommand((s) => s.setName('boost').setDescription('XP boosters running now, and your multiplier'))
+  .addSubcommand((s) =>
+    s
+      .setName('privacy')
+      .setDescription('Show or hide yourself on XP leaderboards')
+      .addStringOption((o) => o.setName('leaderboard').setDescription('Hide or show').setRequired(true).addChoices({ name: 'Hide me', value: 'hide' }, { name: 'Show me', value: 'show' })),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('add')
+      .setDescription('Staff: give or take XP (admins)')
+      .addUserOption((o) => o.setName('member').setDescription('Who').setRequired(true))
+      .addIntegerOption((o) => o.setName('amount').setDescription('XP to give; negative takes it away').setRequired(true).setMinValue(-1_000_000).setMaxValue(1_000_000))
+      .addStringOption((o) => o.setName('reason').setDescription('Saved in the staff log').setRequired(true).setMaxLength(300)),
+  )
+  .addSubcommand((s) => s.setName('admin').setDescription('Staff: XP settings, level and multiplier roles, boosters, rank cards'));
+
 /** Pullroom: visible to everyone (moderators are chosen in the bot's own settings, not by Discord permissions); the bot checks who may use it. */
 const pullroomCommand = command('pullroom', 'Pull a member into a private room with staff')
   .addSubcommand((s) =>
@@ -93,13 +137,13 @@ const pullroomCommand = command('pullroom', 'Pull a member into a private room w
   .addSubcommand((s) => s.setName('admin').setDescription('Pullroom settings: on/off, category, log channel, moderators'));
 
 const sharedCommands = [
-  command('candy', 'Your candy balance and history').addUserOption((o) => o.setName('member').setDescription('Whose balance (default: you)')),
+  xpCommand,
   command('leaderboard', 'Standings for a game or for candy')
     .addStringOption((o) =>
       o
         .setName('game')
         .setDescription('Which leaderboard (default: the game running now)')
-        .addChoices(...GAMES.filter((g) => g.value !== 'advent'), { name: 'Candy', value: 'candy' }),
+        .addChoices(...GAMES.filter((g) => g.value !== 'advent'), { name: 'XP', value: 'xp' }),
     )
     .addStringOption(seasonOpt)
     .addIntegerOption((o) => o.setName('page').setDescription('Page').setMinValue(1)),
@@ -108,7 +152,7 @@ const sharedCommands = [
     o
       .setName('game')
       .setDescription('Pick a game for details')
-      .addChoices(...ALL_GAMES, { name: 'Candy', value: 'candy' }),
+      .addChoices(...ALL_GAMES, { name: 'XP and levels', value: 'xp' }),
   ),
 ];
 
@@ -163,7 +207,7 @@ export function commandsFor(liveGames: Iterable<'snowball' | 'halloween' | 'adve
  * also holds if a server changes those defaults.
  */
 /** Subcommands that need more than their command does. */
-const SUB_LEVELS: Record<string, Level> = { 'pullroom admin': 'admin' };
+const SUB_LEVELS: Record<string, Level> = { 'pullroom admin': 'admin', 'xp add': 'admin', 'xp admin': 'moderator' };
 
 export function levelFor(key: string): Level {
   if (SUB_LEVELS[key]) return SUB_LEVELS[key];

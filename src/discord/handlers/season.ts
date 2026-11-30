@@ -1,4 +1,5 @@
 import { AttachmentBuilder, type Guild } from 'discord.js';
+import { leaderboardView } from './xp.js';
 import { listDoors } from '../../domain/advent.js';
 import { listAudit } from '../../domain/audit.js';
 import { storedChampion } from '../../domain/champion.js';
@@ -69,13 +70,14 @@ async function events(bot: Bot, i: ChatInput) {
 async function leaderboard(bot: Bot, i: ChatInput) {
   let game = i.options.getString('game');
   if (!game) {
-    game = getCurrentEvent(bot.ctx, i.guildId, 'halloween') ? 'halloween' : getCurrentEvent(bot.ctx, i.guildId, 'snowball') ? 'snowball' : 'candy';
+    game = getCurrentEvent(bot.ctx, i.guildId, 'halloween') ? 'halloween' : getCurrentEvent(bot.ctx, i.guildId, 'snowball') ? 'snowball' : 'xp';
   }
   const season = i.options.getString('season');
   const page = i.options.getInteger('page') ?? 1;
   if (game === 'halloween') return reply(i, halloweenLeaderboard(bot, i.guildId, season, page));
   if (game === 'snowball') return reply(i, snowballLeaderboard(bot, i.guildId, season, page));
-  return reply(i, candyLeaderboard(bot, i.guildId, season, page));
+  if (game === 'candy') return reply(i, candyLeaderboard(bot, i.guildId, season, page));
+  return reply(i, leaderboardView(bot, i.guildId, i.user.id, 'lifetime', page));
 }
 
 export function announcementEmbed(bot: Bot, ev: SeasonEvent) {

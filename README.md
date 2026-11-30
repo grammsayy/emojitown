@@ -21,10 +21,12 @@ built-in `node:sqlite`, so nothing needs compiling and no C++ build tools are re
 
 1. **Create the application** at <https://discord.com/developers/applications>.
    - Under **Bot**, copy the token and enable the **Server Members Intent** (privileged). It is used to notice members
-     leaving or rejoining, and to manage the Champion role. The **Message Content Intent** is *not* needed.
+     leaving or rejoining, and to manage the Champion and level roles. Also enable the **Message Content Intent**: XP
+     uses it to spot GIFs and Pullroom to save transcripts. Without it the bot still starts, with those two off.
 2. **Invite the bot** with the `bot` and `applications.commands` scopes and these permissions:
    View Channel, Send Messages, Embed Links, Attach Files, Read Message History, Manage Roles (Champion role and item
-   rewards), and for Townle Create Public Threads, Send Messages in Threads and Manage Server (counts invite uses).
+   rewards, level roles), Manage Channels (Pullroom), and for Townle Create Public Threads, Send Messages in Threads
+   and Manage Server (counts invite uses).
    Permissions integer: `309506198576`.
    ```
    https://discord.com/oauth2/authorize?client_id=<CLIENT_ID>&scope=bot+applications.commands&permissions=309506198576
@@ -81,7 +83,8 @@ Game commands only appear while that game is live.
 ❄️ Snowball Fights    /collect · /throw <target> · /stats [member] [season] · /snowball join | leave
 🎄 Advent Calendar    /advent [day]
 🏙️ Townle             /townle play · /townle guess <answer> · /townle stats      (while Townle is on)
-Always                /candy [member] · /leaderboard [game] [season] [page] · /events · /help [game]
+⭐ XP                 /xp rank [member] [theme] · /xp leaderboard [type] [page] · /xp boost · /xp privacy
+Always                /leaderboard [game] [season] [page] · /events · /help [game]
 ```
 
 ### Staff
@@ -114,6 +117,55 @@ actions they may use.
   Undo a candy transaction                                                                    admins
   Correct snowball stats          (asks to confirm)                                           admins
 ```
+
+Two features have their own staff commands, so it's always clear what a setting belongs to:
+
+```
+/xp admin   (event staff; admins see everything)
+  XP per activity                 Messages, voice, reactions, Super Reactions, GIFs: amount and wait  admins
+  Levels and game XP              XP per level and how it grows, game win XP, announcement channel    admins
+  Level roles · No-XP roles · Multiplier roles · Multiplier rules                                     admins
+  Start a booster · End a booster
+  Leaderboard settings · Reset a leaderboard · Rank card style                                        admins
+/xp add <member> <amount> <reason>   (admins) Give or take XP
+
+/pullroom pull <member> [reason]     (Pullroom moderators and admins)
+/pullroom end [member]               In the room, or pick the member
+/pullroom admin                      (admins) On/off, category for rooms, log channel, moderators
+```
+
+### XP and levels
+
+- **Earning:** chatting, voice (per minute, with at least 2 people, not deafened, not in the AFK channel),
+  reactions, Super Reactions and GIFs. Each has its own amount and wait. Game wins also count: Halloween visitors,
+  Advent doors and Townle solves give XP instead of candy. Existing candy balances carried over as XP once.
+- **Levels:** level 1 costs a set amount of XP, and each level after costs the same or a fixed amount more.
+- **Level roles:** members get only the highest role they've reached, or every role reached. The bot only ever
+  removes level roles it gave itself.
+- **No-XP roles** earn nothing, not even staff XP.
+- **Multiplier roles:** the highest one applies, or all of them multiply together. A server-wide maximum caps the total.
+- **Boosters:** these target the whole server, a role, a channel, one member, or a game while it runs. Each can
+  limit which sources it boosts. Boosters with different priorities multiply; with the same priority, the biggest
+  wins. Server-wide boosters are announced when they start and end.
+- **Leaderboards:** all time, this week, this month, voice, game wins, reactions, GIFs and most improved. Each
+  shows how many places members moved. Weeks start on a chosen weekday (server timezone). Members can hide
+  themselves, and staff can leave roles off.
+- **Rank cards:** images in a light or dark theme (each member picks), with an accent colour, background, logo and
+  font set by staff. The fonts ship with the bot in `assets/fonts`.
+
+### Pullroom
+
+`/pullroom pull` creates a private `pull-<name>` room in the chosen category for the member, the moderators and the
+bot. Every other channel the member could see is hidden with a personal override, and the bot saves what that
+override said first. A channel created during the pull is hidden too. The pull ends when:
+
+- someone runs `/pullroom end`, which saves a transcript `.txt` to the log;
+- the room is deleted; or
+- the member leaves.
+
+The last two are also caught after a restart. Ending puts back exactly the member's earlier View Channel setting,
+then deletes the room. It reports overrides someone changed by hand during the pull, which it leaves alone
+(attached as a file when the list is long), and channels it couldn't restore.
 
 ### Townle (daily emoji puzzle)
 

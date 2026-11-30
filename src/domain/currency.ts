@@ -16,7 +16,10 @@ export interface Currency {
   emoji: string;
 }
 
-export const DEFAULT_CURRENCY: Currency = { name: 'candy', emoji: '🍬' };
+/** Game rewards are XP now; the old per-season names are kept in the database but no longer shown. */
+const XP_ONLY = true;
+
+export const DEFAULT_CURRENCY: Currency = { name: 'XP', emoji: '⭐' };
 
 /** Which game's name general messages (balance, leaderboard, help) use while games are live. */
 const LIVE_ORDER: Feature[] = ['halloween', 'advent', 'snowball'];
@@ -41,6 +44,8 @@ export function getCurrencySettings(ctx: Ctx, guildId: string): Record<CurrencyS
  * one: the name of the game that's live right now, or the default.
  */
 export function currencyFor(ctx: Ctx, guildId: string, game?: Feature | null): Currency {
+  // Candy became XP: every game reward is shown as XP, whatever names were saved before.
+  if (XP_ONLY) return DEFAULT_CURRENCY;
   const s = stored(ctx, guildId);
   const fallback = s.default ?? DEFAULT_CURRENCY;
   if (game) return s[game] ?? fallback;

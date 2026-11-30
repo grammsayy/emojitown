@@ -1,4 +1,4 @@
-import { ButtonStyle, type User } from 'discord.js';
+import { type User } from 'discord.js';
 import { randomUUID } from 'node:crypto';
 import { adjustCandy, candyLeaderboard, getBalance, getTxn, history, reverseTxn, type CandyTxn } from '../../domain/candy.js';
 import { getConfig } from '../../domain/config.js';
@@ -7,7 +7,7 @@ import { requireEvent } from '../../domain/events.js';
 import { currencyFor, currencyTitle } from '../../domain/currency.js';
 import { askConfirm, reply, type Button, type ChatInput, type HandlerSet } from '../interaction.js';
 import { assertLevel, memberName, type Bot } from '../runtime.js';
-import { button, cid, COLORS, embed, field, pager, rankLabel, row } from '../ui.js';
+import { cid, COLORS, embed, field, pager, rankLabel } from '../ui.js';
 
 const SOURCE_LABEL: Record<CandyTxn['source'], string> = {
   halloween: '🎃 Halloween',
@@ -51,18 +51,6 @@ export function leaderboardView(bot: Bot, guildId: string, eventId: string | nul
   return { embeds: [e], components: lb.pages > 1 ? [pager(lb, (n) => cid('candy', 'lb', ev?.id ?? '-', n))] : [] };
 }
 
-async function balance(bot: Bot, i: ChatInput) {
-  const user = i.options.getUser('member') ?? i.user;
-  const own = user.id === i.user.id;
-  const c = currencyFor(bot.ctx, i.guildId);
-  const buttons = [button(cid('candy', 'rules'), `How to earn ${c.name}`.slice(0, 80), ButtonStyle.Secondary, '❓')];
-  if (own) buttons.unshift(button(cid('candy', 'hist', user.id, '-', 1), 'My history', ButtonStyle.Secondary, '📜'));
-  await reply(i, {
-    embeds: [embed(COLORS.candy, `${c.emoji} ${user.displayName}`, `Balance: **${getBalance(bot.ctx, i.guildId, user.id)} ${c.name}**`)],
-    components: [row(...buttons)],
-  });
-}
-
 function rulesEmbed(bot: Bot, guildId: string) {
   const cfg = getConfig(bot.ctx, guildId);
   const c = currencyFor(bot.ctx, guildId);
@@ -72,7 +60,7 @@ function rulesEmbed(bot: Bot, guildId: string) {
     field('🎃 Trick or Treat', `**${cfg.candyPerHalloweenWin} ${hw.name}** for each visitor you win, including duplicate items. Daily Halloween limit: **${cfg.candyHalloweenDailyLimit}**. Reaching the limit never stops your collection.`),
     field('🎄 Advent Calendar', `Each door shows its own ${adv.name} amount (usually 10). Each door pays out once.`),
     field('🛠️ Staff awards', `Event staff can award ${c.name} for community activities.`),
-    field('Not rewarded', `Messages, voice time, reactions and snowball fights earn no ${c.name}.`),
+    field('Also', 'Chatting, voice, reactions and GIFs earn XP too: see `/help game:XP`.'),
     field('Persistence', `Your balance carries over between events.${sameBalance(bot, guildId)} It has no cash value and cannot be bought, sold or transferred.`),
   );
 }
@@ -132,7 +120,6 @@ export async function askUndoCandy(bot: Bot, i: ChatInput, id: number, reason: s
 
 export const candyHandlers: HandlerSet = {
   chat: {
-    candy: balance,
   },
   components: {
     candy: async (bot, i, [action, ...rest]) => {

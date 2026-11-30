@@ -10,6 +10,8 @@ import { markDeparted, markReturned } from './domain/members.js';
 import { inviteUrl, route } from './discord/router.js';
 import { auditLogger, syncChampionRole, type Bot } from './discord/runtime.js';
 import { startScheduler } from './discord/scheduler.js';
+import { onMessageXp, onReactionXp } from './discord/handlers/xp.js';
+import { setMemberRoles } from './domain/xp.js';
 import { endPull, hideNewChannel } from './discord/handlers/pullroom.js';
 import { activePullByRoom, activePullFor } from './domain/pullroom.js';
 import { SYSTEM_ACTOR } from './domain/lifecycle.js';
@@ -27,18 +29,32 @@ if (config.databasePath !== ':memory:') mkdirSync(dirname(config.databasePath), 
 
 const ctx: Ctx = { db: openDatabase(config.databasePath), now: () => Date.now(), random: () => Math.random() };
 
-const client = new Client({
-  intents: [
-    GatewayIntentBits.Guilds,
-    // Privileged: needed to notice members leaving/returning and to manage the Champion role holders.
-    GatewayIntentBits.GuildMembers,
-    // Message *timing* in Halloween channels decides where visitors appear. Message content is never read.
-    GatewayIntentBits.GuildMessages,
-  ],
-  partials: [Partials.GuildMember],
-});
+// Message Content (privileged) lets XP spot GIFs and Pullroom save transcripts. If it isn't switched on in the
+// Developer Portal, the bot starts without it (and says so) instead of not starting at all.
+const WANT_CONTENT = process.env.MESSAGE_CONTENT !== '0';
 
+function makeClient(withContent: boolean): Client {
+  return new Client({
+    intents: [
+      GatewayIntentBits.Guilds,
+      // Privileged: members leaving/returning, Champion and level roles.
+      GatewayIntentBits.GuildMembers,
+      // Message timing (Halloween), message XP, Pullroom transcripts.
+      GatewayIntentBits.GuildMessages,
+      // Voice XP.
+      GatewayIntentBits.GuildVoiceStates,
+      // Reaction XP.
+      GatewayIntentBits.GuildMessageReactions,
+      ...(withContent ? [GatewayIntentBits.MessageContent] : []),
+    ],
+    partials: [Partials.GuildMember, Partials.Message, Partials.Reaction, Partials.User, Partials.Channel],
+  });
+}
+
+let client = makeClient(WANT_CONTENT);
 const bot: Bot = { client, ctx };
+
+function attach(client: Client): void {
 ctx.onAudit = auditLogger(bot);
 
 client.once(Events.ClientReady, (c) => {
@@ -76,6 +92,7 @@ client.on(
   safely('messageCreate', (m) => {
     if (!m.inGuild() || m.author.bot || m.webhookId || m.system) return;
     if (getChannels(ctx, m.guildId, 'halloween').includes(m.channelId)) recordActivity(ctx, m.guildId, m.channelId);
+    onMessageXp(bot, m);
   }),
 );
 
@@ -106,12 +123,28 @@ client.on(
 );
 
 client.on(
+  Events.GuildMemberUpdate,
+  safely('guildMemberUpdate', (_old, m) => setMemberRoles(ctx, m.guild.id, m.id, [...m.roles.cache.keys()].filter((r) => r !== m.guild.id))),
+);
+
+client.on(
+  Events.MessageReactionAdd,
+  safely('messageReactionAdd', (reaction, user, details) => {
+    const guild = reaction.message.guild;
+    if (!guild || user.bot) return;
+    onReactionXp(bot, guild.id, user.id, reaction.message.channelId, !!details?.burst, guild.members.cache.get(user.id));
+  }),
+);
+
+client.on(
   Events.ChannelCreate,
   safely('channelCreate', (ch) => void hideNewChannel(bot, ch).catch(() => undefined)),
 );
 
 // Log and keep running: one failed handler must not take the bot down for every server.
 client.on(Events.Error, (err) => console.error('discord client error', err));
+}
+attach(client);
 process.on('unhandledRejection', (err) => console.error('unhandled rejection', err));
 
 const shutdown = () => {
@@ -124,13 +157,27 @@ const shutdown = () => {
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
+const disallowed = (e: { code?: string | number; message?: string }) => e.code === 4014 || /disallowed intents/i.test(e.message ?? '');
 try {
-  await client.login(config.token);
+  try {
+    await client.login(config.token);
+  } catch (err) {
+    if (!WANT_CONTENT || !disallowed(err as { code?: number })) throw err;
+    console.warn(
+      '⚠️  "Message Content Intent" is off in the Developer Portal, so GIF XP and Pullroom transcripts are off.' +
+        '\n   Turn it on: Developer Portal → your app → Bot → Privileged Gateway Intents → Message Content Intent → Save, then restart.',
+    );
+    await client.destroy();
+    client = makeClient(false);
+    bot.client = client;
+    attach(client);
+    await client.login(config.token);
+  }
 } catch (err) {
   const e = err as { code?: string | number; status?: number; message?: string };
   if (e.code === 'TokenInvalid' || e.status === 401 || /invalid token|unauthorized/i.test(e.message ?? '')) {
     console.error('❌ Discord rejected the bot token. Copy a fresh one from Developer Portal → your app → Bot → Reset Token, and put it in .env as DISCORD_TOKEN.');
-  } else if (e.code === 4014 || /disallowed intents/i.test(e.message ?? '')) {
+  } else if (disallowed(e)) {
     console.error('❌ Discord refused the connection: turn on "Server Members Intent" in Developer Portal → your app → Bot → Privileged Gateway Intents, then save.');
   } else {
     console.error('❌ Could not connect to Discord:', err);
