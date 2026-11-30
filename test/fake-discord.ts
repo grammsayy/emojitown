@@ -41,6 +41,10 @@ export class World {
   /** Command names currently registered in the fake server. */
   registered: string[] = [];
   commandSyncs = 0;
+  /** Threads started on messages. */
+  threads: { id: string; name: string; parentMessage: string }[] = [];
+  /** Invite code → uses, for guild.invites.fetch(). */
+  invites = new Map<string, number>();
   private seq = 0;
 
   constructor(startIso: string) {
@@ -61,6 +65,12 @@ export class World {
       },
       channels: { cache: this.channels, fetch: async (id: string) => this.channels.get(id) ?? null },
       roles: { cache: this.roles, fetch: async (id: string) => this.roles.get(id) ?? null },
+      invites: {
+        fetch: async () => {
+          const list = [...this.invites].map(([code, uses]) => ({ code, uses }));
+          return { find: (fn: (x: { code: string; uses: number }) => boolean) => list.find(fn) };
+        },
+      },
       members: {
         me,
         cache: this.members,
@@ -176,7 +186,13 @@ export class World {
         this.messages.delete(id);
         return m;
       },
-    };
+      startThread: async (opts: { name: string }) => {
+        const t = this.channel(`thread-${id}`);
+        t.name = opts.name;
+        this.threads.push({ id: t.id, name: opts.name, parentMessage: id });
+        return t;
+      },
+    } as FakeMessage;
     this.messages.set(id, m);
     return m;
   }
@@ -267,6 +283,7 @@ export class World {
   async modal(userId: string, customId: string, fields: Record<string, string>) {
     const i = this.base(userId, 'general');
     i.isModalSubmit = () => true;
+    i.isFromMessage = () => true;
     i.customId = customId;
     i.fields = {
       getTextInputValue: (k: string) => fields[k] ?? '',
@@ -406,6 +423,20 @@ export class World {
 
   tick() {
     return tickGuild(this.bot, this.guild);
+  }
+
+  /** Runs autocomplete for one option and returns the choices. */
+  async autocomplete(userId: string, name: string, focused: { name: string; value: string }) {
+    const i = this.base(userId, 'general');
+    i.isAutocomplete = () => true;
+    i.commandName = name;
+    i.options = { getFocused: () => focused, getString: () => null };
+    let choices: { name: string; value: string }[] = [];
+    i.respond = async (c: typeof choices) => {
+      choices = c;
+    };
+    await route(this.bot, i);
+    return choices;
   }
 }
 

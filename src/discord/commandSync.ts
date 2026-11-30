@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Guild } from 'discord.js';
 import { getCurrentEvent, type Feature } from '../domain/events.js';
+import { getSettings as townleSettings } from '../domain/townle/settings.js';
 import { commandsFor } from './commands.js';
 import { alertStaff, type Bot } from './runtime.js';
 
@@ -42,7 +43,7 @@ export function syncGuildCommands(bot: Bot, guild: Guild): Promise<CommandDiff |
 }
 
 async function doSync(bot: Bot, guild: Guild): Promise<CommandDiff | null> {
-  const json = commandsFor(liveGames(bot, guild.id)).map((c) => c.toJSON());
+  const json = commandsFor(liveGames(bot, guild.id), townleSettings(bot.ctx, guild.id).enabled).map((c) => c.toJSON());
   const key = createHash('sha1').update(JSON.stringify(json)).digest('hex');
   const previous = synced.get(guild.id);
   if (previous?.key === key) return null;

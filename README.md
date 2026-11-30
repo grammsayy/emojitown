@@ -23,10 +23,11 @@ built-in `node:sqlite`, so nothing needs compiling and no C++ build tools are re
    - Under **Bot**, copy the token and enable the **Server Members Intent** (privileged). It is used to notice members
      leaving or rejoining, and to manage the Champion role. The **Message Content Intent** is *not* needed.
 2. **Invite the bot** with the `bot` and `applications.commands` scopes and these permissions:
-   View Channel, Send Messages, Embed Links, Attach Files, Read Message History and Manage Roles (only needed for the
-   Champion role). Permissions integer: `268553216`.
+   View Channel, Send Messages, Embed Links, Attach Files, Read Message History, Manage Roles (Champion role and item
+   rewards), and for Townle Create Public Threads, Send Messages in Threads and Manage Server (counts invite uses).
+   Permissions integer: `309506198560`.
    ```
-   https://discord.com/oauth2/authorize?client_id=<CLIENT_ID>&scope=bot+applications.commands&permissions=268553216
+   https://discord.com/oauth2/authorize?client_id=<CLIENT_ID>&scope=bot+applications.commands&permissions=309506198560
    ```
    The bot does **not** need Administrator. In Server Settings → Roles, place the bot's role **above** the Champion role.
 3. **Configure** the environment (see `.env.example`): `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, and `DATABASE_PATH`
@@ -79,47 +80,31 @@ Game commands only appear while that game is live.
 🎃 Halloween          /trick · /treat · /inventory [member] [rarity] [season]
 ❄️ Snowball Fights    /collect · /throw <target> · /stats [member] [season] · /snowball join | leave
 🎄 Advent Calendar    /advent [day]
+🏙️ Townle             /townle play · /townle guess <answer> · /townle stats      (while Townle is on)
 Always                /candy [member] · /leaderboard [game] [season] [page] · /events · /help [game]
 ```
 
 ### Staff
 
+Every staff tool is under **`/admin`**. Event staff can open it; admins see every action, and staff see only the
+actions they may use.
+
 ```
-/settings   (admins)              Shows the setup checklist
-  Change settings                 Timezone, staff roles, log channel, support link
+/admin server                     Setup checklist
+  Change settings                 Timezone, staff roles, log channel, support link            admins
+  Rename candy                    A seasonal name and emoji per game, e.g. 🎃 candy corn
 
-/season     (event staff; admins see everything)
-  Set up Halloween                Channels, dates, Champion role                              admins
-  Halloween visitor timing        Waits between visitors, visit length, auto-delete           admins
-  Halloween candy                 Candy per win, daily limit                                  admins
-  Set up Snowball Fights          Channels, dates                                             admins
-  Set up the Advent Calendar      Channel, start day, doors, opening time, catch-up           admins
-  Write an Advent door            Door number, candy → Continue → the door form               admins
-  Content file                    Download or upload a game's texts and artwork (JSON)        admins
-  Start a game now                                                                            admins
-  Pause a game / Resume a paused game
-  End a game                      Posts the results (asks to confirm)                         admins
-  Announce a game                 Posts how-to-play instructions (shows a preview first)      admins
-  Preview Halloween / Snowball Fights / Advent Calendar messages
-  Send the visitor away
-  Fix the Champion role
-  Repost an Advent door
-  Rename candy                    A seasonal name and emoji per game, e.g. 🎃 candy corn, 🍪 cookies
-  Wipe ALL Halloween items        Every member's items this season (asks to confirm)          admins
-  Export data                     All data for one season as a file                           admins
+/admin game: <game>               The same core actions for every game, then that game's own tools
+  Set up <game>                   Channels, dates, timing, rewards                            admins
+  Start now · Pause · Resume · End · Announce · Preview messages
+  Halloween:  send the visitor away, fix the Champion role, visitors, items, item rewards,
+              visitor classes, content file, wipe all items, export data
+  Snowball:   content file, export data
+  Advent:     write a door, repost a door, export data
+  Townle:     set up, puzzle rotation, candy, import content, schedule, preview a puzzle,
+              void today's puzzle, reset a player's run, forget a player, stats
 
-/visitor    (admins)              Shows how many visitors each class has
-  Add a visitor                   Class, picture, win text → Continue → name and texts
-  Edit a visitor                  Visitor, class, picture, win text → Continue → name and texts
-  Remove a visitor                One visitor, or all placeholder visitors
-  List visitors
-  Visitor classes                 Chance, bonus candy and rarity text of a class
-  Edit an item                    Pick a visitor → pick one of its items → prefilled form (name, rarity, description, picture)
-  Item rewards                    An item gives a role and/or opens a channel for its owner
-  Export items (spreadsheet)      Download items as a CSV to mass-edit
-  Import items (spreadsheet)      Upload the edited CSV (you confirm the changes first)
-
-/player     (event staff; admins see everything)
+/admin player
   History                         A member's candy and staff actions, or the whole staff log
   Give an item / Remove an item   One Halloween item (candy is kept)
   Wipe a member's items           All their Halloween items this season (asks to confirm)
@@ -129,6 +114,26 @@ Always                /candy [member] · /leaderboard [game] [season] [page] · 
   Undo a candy transaction                                                                    admins
   Correct snowball stats          (asks to confirm)                                           admins
 ```
+
+### Townle (daily emoji puzzle)
+
+- **Every day:** at the reset time (00:00 UTC by default) the bot posts yesterday's summary, then the new puzzle with
+  a **Play** button, and opens a `#<n> spoilers` thread on it.
+- **Playing:** each player gets a private panel with one clue to start and six tries. A wrong guess or a skip shows
+  the next clue. Players guess with the **Guess** button or `/townle guess`, which suggests answers from the day's
+  category dictionary and never anything about the answer itself.
+- **Finishing:** players get a copyable emoji grid ending in the invite link. **Post my result** posts their grid in
+  the thread under their name, without the answer.
+- **Rewards and streaks:** a solve gives candy (6 for one try down to 1 for six, which staff can turn off) and builds
+  a 🔥 streak.
+- **Content:** puzzles live in `content/townle/`; see `content/townle/README.md` for the format. **Import content**
+  checks every puzzle and loads it.
+- **Scheduling:** the schedule stays filled 14 days ahead by weekday category. A day whose category has no puzzles
+  falls back to phrase, then everyday, and staff are alerted.
+- **Voiding a broken puzzle:** this swaps in a fallback puzzle under the same number. Players who already finished
+  keep their result, everyone else gets the new puzzle, and nobody's streak breaks.
+- **Extra permissions:** Townle needs **Create Public Threads** and **Send Messages in Threads** for the thread.
+  Counting invite uses needs **Manage Server**; without it, the other stats still work.
 
 Every action that changes something replies with **what changed** (`**Collection:** 2 → 1`), or says **Nothing
 changed**. Changes made by staff need a reason, which is saved in the staff log. Wipes and item removals keep the

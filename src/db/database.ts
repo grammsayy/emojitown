@@ -426,6 +426,100 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (guild_id, scope)
   );
   `,
+  `
+  -- Townle: the daily emoji puzzle. Settings are per server.
+  CREATE TABLE townle_settings (
+    guild_id TEXT PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    name TEXT NOT NULL DEFAULT 'Townle',
+    emoji TEXT NOT NULL DEFAULT '🏙️',
+    invite_url TEXT,
+    channel_id TEXT,
+    reset_time TEXT NOT NULL DEFAULT '00:00',
+    launch_date TEXT,
+    rotation_json TEXT,
+    fallback_json TEXT,
+    schedule_ahead INTEGER NOT NULL DEFAULT 14,
+    min_dictionary INTEGER NOT NULL DEFAULT 40,
+    candy_reward INTEGER NOT NULL DEFAULT 1,
+    stock_alert_date TEXT
+  );
+  -- Puzzle content. status: ready, scheduled, used, void. Never reused once used.
+  CREATE TABLE townle_puzzles (
+    guild_id TEXT NOT NULL,
+    id TEXT NOT NULL,
+    category TEXT NOT NULL,
+    answer TEXT NOT NULL,
+    aliases_json TEXT NOT NULL DEFAULT '[]',
+    clues_json TEXT NOT NULL,
+    credit_user_id TEXT,
+    status TEXT NOT NULL DEFAULT 'ready',
+    scheduled_date TEXT,
+    seq INTEGER NOT NULL,
+    PRIMARY KEY (guild_id, id)
+  );
+  CREATE INDEX townle_puzzles_pool ON townle_puzzles (guild_id, status, category, seq);
+  -- Possible answers per category, for autocomplete.
+  CREATE TABLE townle_dictionary (
+    guild_id TEXT NOT NULL,
+    category TEXT NOT NULL,
+    entry TEXT NOT NULL,
+    PRIMARY KEY (guild_id, category, entry)
+  );
+  -- Emojis (and "a+b" pairs) a puzzle may not use.
+  CREATE TABLE townle_blocklist (
+    guild_id TEXT NOT NULL,
+    entry TEXT NOT NULL,
+    PRIMARY KEY (guild_id, entry)
+  );
+  -- One row per puzzle day once it has started. voided_json lists replaced puzzle IDs.
+  CREATE TABLE townle_days (
+    guild_id TEXT NOT NULL,
+    number INTEGER NOT NULL,
+    date TEXT NOT NULL,
+    puzzle_id TEXT NOT NULL,
+    fallback INTEGER NOT NULL DEFAULT 0,
+    voided_json TEXT NOT NULL DEFAULT '[]',
+    channel_id TEXT,
+    message_id TEXT,
+    thread_id TEXT,
+    summary_posted INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (guild_id, number)
+  );
+  -- One run per player per day. attempts_json: [{ "kind": "guess"|"skip", "text": "…", "correct": bool }].
+  CREATE TABLE townle_runs (
+    guild_id TEXT NOT NULL,
+    number INTEGER NOT NULL,
+    user_id TEXT NOT NULL,
+    puzzle_id TEXT NOT NULL,
+    attempts_json TEXT NOT NULL DEFAULT '[]',
+    status TEXT NOT NULL DEFAULT 'playing',
+    started_at INTEGER NOT NULL,
+    finished_at INTEGER,
+    shared_at INTEGER,
+    PRIMARY KEY (guild_id, number, user_id)
+  );
+  CREATE INDEX townle_runs_user ON townle_runs (guild_id, user_id, number);
+  CREATE TABLE townle_streaks (
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    current INTEGER NOT NULL DEFAULT 0,
+    best INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (guild_id, user_id)
+  );
+  -- Daily growth numbers. Counts only; no member IDs.
+  CREATE TABLE townle_metrics (
+    guild_id TEXT NOT NULL,
+    number INTEGER NOT NULL,
+    players INTEGER NOT NULL DEFAULT 0,
+    new_players INTEGER NOT NULL DEFAULT 0,
+    finished INTEGER NOT NULL DEFAULT 0,
+    shares INTEGER NOT NULL DEFAULT 0,
+    invite_uses INTEGER,
+    PRIMARY KEY (guild_id, number)
+  );
+  `,
 ];
 
 export function migrate(db: DB): void {

@@ -11,6 +11,8 @@ const GAMES = [
   { name: 'Snowball Fights', value: 'snowball' },
   { name: 'Advent Calendar', value: 'advent' },
 ];
+/** Games with an /admin menu and a /help page. Townle runs every day, so it isn't a seasonal game. */
+const ALL_GAMES = [...GAMES, { name: 'Townle (daily emoji puzzle)', value: 'townle' }];
 
 const CLASS_CHOICES = [
   { name: 'Common', value: 'common' },
@@ -63,6 +65,16 @@ const adventCommands = [
   ),
 ];
 
+const townleCommand = command('townle', 'Townle: the daily emoji puzzle')
+  .addSubcommand((s) => s.setName('play').setDescription("Today's puzzle (only you see your game)"))
+  .addSubcommand((s) =>
+    s
+      .setName('guess')
+      .setDescription("Guess today's answer")
+      .addStringOption((o) => o.setName('answer').setDescription('Your guess (pick a suggestion or type anything)').setRequired(true).setAutocomplete(true).setMaxLength(100)),
+  )
+  .addSubcommand((s) => s.setName('stats').setDescription('Your Townle stats and streak'));
+
 const sharedCommands = [
   command('candy', 'Your candy balance and history').addUserOption((o) => o.setName('member').setDescription('Whose balance (default: you)')),
   command('leaderboard', 'Standings for a game or for candy')
@@ -79,7 +91,7 @@ const sharedCommands = [
     o
       .setName('game')
       .setDescription('Pick a game for details')
-      .addChoices(...GAMES, { name: 'Candy', value: 'candy' }),
+      .addChoices(...ALL_GAMES, { name: 'Candy', value: 'candy' }),
   ),
 ];
 
@@ -95,7 +107,7 @@ const adminCommand = command('admin', 'Staff tools: server settings, each game, 
     s
       .setName('game')
       .setDescription('Set up and run one game: start, pause, end, preview, announce, content…')
-      .addStringOption((o) => o.setName('game').setDescription('Which game').setRequired(true).addChoices(...GAMES)),
+      .addStringOption((o) => o.setName('game').setDescription('Which game').setRequired(true).addChoices(...ALL_GAMES)),
   )
   .addSubcommand((s) => s.setName('player').setDescription("Help or correct one member: items, candy, history, access"));
 
@@ -111,17 +123,18 @@ export const GAME_COMMANDS: Record<'snowball' | 'halloween' | 'advent', SlashCom
 };
 
 /** Every command the bot handles. */
-export const commands = [...snowballCommands, ...halloweenCommands, ...adventCommands, ...sharedCommands, ...staffCommands];
+export const commands = [...snowballCommands, ...halloweenCommands, ...adventCommands, townleCommand, ...sharedCommands, ...staffCommands];
 
 /**
  * The commands to register in one server: shared and staff commands always,
- * plus each live game's commands. Members never see commands for games that
+ * plus each live game's commands, and /townle while Townle is on. Members never see commands for games that
  * aren't running.
  */
-export function commandsFor(liveGames: Iterable<'snowball' | 'halloween' | 'advent'>) {
+export function commandsFor(liveGames: Iterable<'snowball' | 'halloween' | 'advent'>, townle = false) {
   const live = new Set(liveGames);
   return [
     ...(['halloween', 'snowball', 'advent'] as const).flatMap((g) => (live.has(g) ? GAME_COMMANDS[g] : [])),
+    ...(townle ? [townleCommand] : []),
     ...sharedCommands,
     ...staffCommands,
   ];

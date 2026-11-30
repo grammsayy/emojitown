@@ -5,6 +5,7 @@ import { formatSeconds } from '../../util/time.js';
 import { reply, type HandlerSet } from '../interaction.js';
 import { isAdmin, isModerator } from '../runtime.js';
 import { COLORS, embed, field } from '../ui.js';
+import { townleHelp } from './townle.js';
 
 /** Staff commands, shown in /help only to people who can use them. */
 const ADMIN_HELP = [
@@ -58,6 +59,7 @@ export const helpHandlers: HandlerSet = {
           ],
         });
       }
+      if (game === 'townle') return reply(i, { embeds: [townleHelp(bot, i.guildId)] });
       if (game === 'advent') {
         return reply(i, {
           embeds: [

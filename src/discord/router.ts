@@ -12,11 +12,12 @@ import { visitorHandlers } from './handlers/visitors.js';
 import { panelHandlers } from './panels.js';
 import { seasonChoices, seasonHandlers } from './handlers/season.js';
 import { snowballHandlers } from './handlers/snowball.js';
+import { townleHandlers, townleSuggestions } from './handlers/townle.js';
 import { reply, type Button, type ChatHandler, type ComponentHandler, type ConfirmHandler, type HandlerSet } from './interaction.js';
 import { assertLevel, type Bot, type Level } from './runtime.js';
 import { COLORS, embed } from './ui.js';
 
-const SETS: HandlerSet[] = [snowballHandlers, halloweenHandlers, adventHandlers, candyHandlers, seasonHandlers, helpHandlers, manageHandlers, visitorHandlers, panelHandlers];
+const SETS: HandlerSet[] = [snowballHandlers, halloweenHandlers, adventHandlers, candyHandlers, seasonHandlers, helpHandlers, manageHandlers, visitorHandlers, panelHandlers, townleHandlers];
 
 const chat = new Map<string, ChatHandler>();
 const components = new Map<string, ComponentHandler>();
@@ -43,6 +44,7 @@ async function autocomplete(bot: Bot, i: AutocompleteInteraction<'cached'>): Pro
   const q = String(focused.value).toLowerCase();
   let choices: { name: string; value: string }[] = [];
   if (focused.name === 'season') choices = seasonChoices(bot, i.guildId, seasonFeature(i), q);
+  if (i.commandName === 'townle' && focused.name === 'answer') choices = townleSuggestions(bot, i.guildId, String(focused.value));
   await i.respond(choices);
 }
 
@@ -80,8 +82,8 @@ export function inviteUrl(clientId: string, guildId?: string): string {
   return guildId ? `${base}&guild_id=${guildId}&disable_guild_select=true` : base;
 }
 
-/** View Channel, Send Messages, Embed Links, Attach Files, Read Message History, Manage Roles. */
-export const BOT_PERMISSIONS = '268553216';
+/** View Channel, Send Messages, Embed Links, Attach Files, Read Message History, Manage Roles, plus for Townle: Create Public Threads, Send Messages in Threads, Manage Server (counts invite uses). */
+export const BOT_PERMISSIONS = '309506198560';
 
 export async function route(bot: Bot, i: Interaction): Promise<void> {
   if (!i.inCachedGuild()) {

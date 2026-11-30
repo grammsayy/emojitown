@@ -1,0 +1,206 @@
+[
+  {
+    "id": "phr-0001",
+    "category": "phrase",
+    "answer": "Piece of cake",
+    "aliases": [
+      "a piece of cake"
+    ],
+    "clues": [
+      "🍰",
+      "😌",
+      "✅",
+      "🔪",
+      "🎂",
+      "🍽️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0002",
+    "category": "phrase",
+    "answer": "Break the ice",
+    "aliases": [],
+    "clues": [
+      "😶",
+      "🤝",
+      "🥶",
+      "🔨",
+      "💥",
+      "🧊🔨"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0003",
+    "category": "phrase",
+    "answer": "Raining cats and dogs",
+    "aliases": [
+      "it's raining cats and dogs"
+    ],
+    "clues": [
+      "☔",
+      "🌧️",
+      "🐈",
+      "🐕",
+      "🐈🐕",
+      "🌧️🐈🐕"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0004",
+    "category": "phrase",
+    "answer": "Spill the beans",
+    "aliases": [],
+    "clues": [
+      "🤫",
+      "🗣️",
+      "🥫",
+      "💧",
+      "🫘",
+      "🫘⬇️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0005",
+    "category": "phrase",
+    "answer": "Once in a blue moon",
+    "aliases": [],
+    "clues": [
+      "📅",
+      "🔁",
+      "❓",
+      "🌕",
+      "🔵",
+      "🔵🌕"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0006",
+    "category": "phrase",
+    "answer": "Cold feet",
+    "aliases": [
+      "get cold feet"
+    ],
+    "clues": [
+      "😰",
+      "💒",
+      "🏃",
+      "🥶",
+      "🦶",
+      "🥶🦶"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0007",
+    "category": "phrase",
+    "answer": "Time flies",
+    "aliases": [],
+    "clues": [
+      "⏳",
+      "📆",
+      "💨",
+      "🕰️",
+      "🕊️",
+      "⏰🕊️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0008",
+    "category": "phrase",
+    "answer": "Hit the road",
+    "aliases": [],
+    "clues": [
+      "🧳",
+      "👋",
+      "🚶",
+      "🛣️",
+      "👊",
+      "👊🛣️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0009",
+    "category": "phrase",
+    "answer": "Under the weather",
+    "aliases": [
+      "feeling under the weather"
+    ],
+    "clues": [
+      "🤒",
+      "🛌",
+      "🤧",
+      "⬇️",
+      "🌦️",
+      "⬇️🌦️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0010",
+    "category": "phrase",
+    "answer": "Let the cat out of the bag",
+    "aliases": [],
+    "clues": [
+      "🤫",
+      "😱",
+      "🗣️",
+      "👜",
+      "🐈",
+      "🐈👜"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0011",
+    "category": "phrase",
+    "answer": "Couch potato",
+    "aliases": [],
+    "clues": [
+      "📺",
+      "😴",
+      "🍿",
+      "🛋️",
+      "🥔",
+      "🛋️🥔"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0012",
+    "category": "phrase",
+    "answer": "Butterflies in my stomach",
+    "aliases": [
+      "butterflies in your stomach",
+      "butterflies in the stomach",
+      "butterflies"
+    ],
+    "clues": [
+      "😬",
+      "🎤",
+      "😖",
+      "🤢",
+      "🦋",
+      "🦋🦋"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  }
+]

@@ -21,6 +21,7 @@ export const COLORS = {
   staff: 0x5865f2,
   warn: 0xf1c40f,
   error: 0xe74c3c,
+  townle: 0x3fb6a8,
 } as const;
 
 export const BRAND = 'emojitown';

@@ -62,5 +62,7 @@ if (!(await hasSqlite())) {
     console.error('Either install packages (so the build tools are here) and restart, or upload the dist folder built on your PC with "npm run build".');
     process.exit(1);
   }
+  // Townle reads its puzzles from content/townle next to this file, wherever the host starts it from.
+  process.env.TOWNLE_CONTENT_DIR ??= fileURLToPath(new URL('./content/townle', import.meta.url));
   await import('./dist/src/index.js');
 }

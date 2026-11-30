@@ -5,7 +5,7 @@ import { tx, type Ctx } from './context.js';
 import { UserError } from './errors.js';
 import { paginate, rankRows, type Page, type Ranked } from './ranking.js';
 
-export type CandySource = 'halloween' | 'advent' | 'staff' | 'reversal';
+export type CandySource = 'halloween' | 'advent' | 'townle' | 'staff' | 'reversal';
 
 export interface CandyTxn {
   id: number;

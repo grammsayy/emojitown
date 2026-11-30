@@ -35,6 +35,7 @@ import { button, cid, COLORS, embed, field, row, truncate } from './ui.js';
 import { manageActions, statusEmbed } from './handlers/manage.js';
 import { TEST_MESSAGES } from './handlers/messageTest.js';
 import { visitorActions } from './handlers/visitors.js';
+import { townlePanel } from './handlers/townle.js';
 
 // Staff tools are menus: `/admin game halloween` shows what is going on and a list of
 // actions; picking one opens a form with only the fields that action needs.
@@ -785,6 +786,7 @@ export const PANELS: Record<string, Panel> = {
     intro: (bot, guild) => gameIntro(bot, guild, 'advent'),
     actions: [pick(LIB.season, 'advent'), pick(LIB.season, 'door'), pick(LIB.season, 'repost-door'), ...lifecycle('advent'), exportData('advent')],
   },
+  townle: townlePanel,
   player: LIB.player,
 };
 

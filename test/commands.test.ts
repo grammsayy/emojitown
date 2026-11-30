@@ -10,6 +10,7 @@ import { snowballHandlers } from '../src/discord/handlers/snowball.js';
 import { manageHandlers } from '../src/discord/handlers/manage.js';
 import { visitorHandlers } from '../src/discord/handlers/visitors.js';
 import { panelHandlers } from '../src/discord/panels.js';
+import { townleHandlers } from '../src/discord/handlers/townle.js';
 
 function keys(cmd: RESTPostAPIChatInputApplicationCommandsJSONBody): string[] {
   const subs = (cmd.options ?? []).filter(
@@ -26,7 +27,7 @@ function keys(cmd: RESTPostAPIChatInputApplicationCommandsJSONBody): string[] {
 describe('slash commands', () => {
   const json = commands.map((c) => c.toJSON());
   const commandKeys = json.flatMap(keys);
-  const handlerKeys = [snowballHandlers, halloweenHandlers, adventHandlers, candyHandlers, seasonHandlers, helpHandlers, manageHandlers, visitorHandlers, panelHandlers].flatMap((h) => Object.keys(h.chat ?? {}));
+  const handlerKeys = [snowballHandlers, halloweenHandlers, adventHandlers, candyHandlers, seasonHandlers, helpHandlers, manageHandlers, visitorHandlers, panelHandlers, townleHandlers].flatMap((h) => Object.keys(h.chat ?? {}));
 
   it('build, pass discord.js validation and fit Discord\'s 8000-character limit', () => {
     // Discord counts names, descriptions and choice names/values across the whole command tree.
@@ -61,7 +62,7 @@ describe('slash commands', () => {
   it('has the simplified member command set, open to everyone', () => {
     const member = commandKeys.filter((k) => levelFor(k) === 'member');
     expect([...member].sort()).toEqual(
-      ['advent', 'candy', 'collect', 'events', 'help', 'inventory', 'leaderboard', 'snowball join', 'snowball leave', 'stats', 'throw', 'treat', 'trick'].sort(),
+      ['advent', 'candy', 'collect', 'events', 'help', 'inventory', 'leaderboard', 'snowball join', 'snowball leave', 'stats', 'throw', 'townle guess', 'townle play', 'townle stats', 'treat', 'trick'].sort(),
     );
   });
 });

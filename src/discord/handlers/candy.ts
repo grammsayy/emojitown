@@ -12,6 +12,7 @@ import { button, cid, COLORS, embed, field, pager, rankLabel, row } from '../ui.
 const SOURCE_LABEL: Record<CandyTxn['source'], string> = {
   halloween: '🎃 Halloween',
   advent: '🎄 Advent',
+  townle: '🏙️ Townle',
   staff: '🛠️ Staff',
   reversal: '↩️ Reversal',
 };

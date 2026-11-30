@@ -1,0 +1,199 @@
+[
+  {
+    "id": "evd-0001",
+    "category": "everyday",
+    "answer": "Pizza",
+    "aliases": [],
+    "clues": [
+      "🔺",
+      "🇮🇹",
+      "🧀",
+      "🍅",
+      "📦",
+      "🍕"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0002",
+    "category": "everyday",
+    "answer": "Penguin",
+    "aliases": [],
+    "clues": [
+      "🤵",
+      "❄️",
+      "🐟",
+      "🧊",
+      "🐦",
+      "🐧"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0003",
+    "category": "everyday",
+    "answer": "Firefighter",
+    "aliases": [
+      "fireman",
+      "firefighters"
+    ],
+    "clues": [
+      "🦸",
+      "🪜",
+      "💧",
+      "🧯",
+      "🔥",
+      "🧑‍🚒"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0004",
+    "category": "everyday",
+    "answer": "Umbrella",
+    "aliases": [],
+    "clues": [
+      "🏖️",
+      "👜",
+      "🌧️",
+      "🌦️",
+      "💧",
+      "☂️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0005",
+    "category": "everyday",
+    "answer": "Sandwich",
+    "aliases": [],
+    "clues": [
+      "🧺",
+      "🥬",
+      "🧀",
+      "🥓",
+      "🍞",
+      "🥪"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0006",
+    "category": "everyday",
+    "answer": "Astronaut",
+    "aliases": [],
+    "clues": [
+      "🌌",
+      "🛰️",
+      "🌙",
+      "🪐",
+      "🚀",
+      "🧑‍🚀"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0007",
+    "category": "everyday",
+    "answer": "Octopus",
+    "aliases": [],
+    "clues": [
+      "🌊",
+      "8️⃣",
+      "🫧",
+      "🖐️🖐️",
+      "🦑",
+      "🐙"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0008",
+    "category": "everyday",
+    "answer": "Ice cream",
+    "aliases": [],
+    "clues": [
+      "☀️",
+      "🥄",
+      "🥶",
+      "🍓",
+      "🍫",
+      "🍨"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0009",
+    "category": "everyday",
+    "answer": "Teacher",
+    "aliases": [],
+    "clues": [
+      "🍎",
+      "📚",
+      "✏️",
+      "🏫",
+      "📝",
+      "🧑‍🏫"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0010",
+    "category": "everyday",
+    "answer": "Bicycle",
+    "aliases": [
+      "bike"
+    ],
+    "clues": [
+      "⚙️",
+      "🔔",
+      "🛞",
+      "🪖",
+      "🚴",
+      "🚲"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0011",
+    "category": "everyday",
+    "answer": "Elephant",
+    "aliases": [],
+    "clues": [
+      "🥜",
+      "🌍",
+      "👂",
+      "🐁",
+      "🎪",
+      "🐘"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0012",
+    "category": "everyday",
+    "answer": "Banana",
+    "aliases": [],
+    "clues": [
+      "🐒",
+      "🌴",
+      "🟡",
+      "🥧",
+      "🍦",
+      "🍌"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  }
+]
