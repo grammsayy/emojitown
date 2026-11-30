@@ -75,6 +75,23 @@ const townleCommand = command('townle', 'Townle: the daily emoji puzzle')
   )
   .addSubcommand((s) => s.setName('stats').setDescription('Your Townle stats and streak'));
 
+/** Pullroom: visible to everyone (moderators are chosen in the bot's own settings, not by Discord permissions); the bot checks who may use it. */
+const pullroomCommand = command('pullroom', 'Pull a member into a private room with staff')
+  .addSubcommand((s) =>
+    s
+      .setName('pull')
+      .setDescription('Pull a member into a private room; other channels are hidden from them meanwhile')
+      .addUserOption((o) => o.setName('member').setDescription('Who to pull').setRequired(true))
+      .addStringOption((o) => o.setName('reason').setDescription('Why (shown to them and saved in the log)').setMaxLength(300)),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('end')
+      .setDescription('End a pull: saves a transcript, gives back access and deletes the room')
+      .addUserOption((o) => o.setName('member').setDescription('Whose pull (default: the room you are in)')),
+  )
+  .addSubcommand((s) => s.setName('admin').setDescription('Pullroom settings: on/off, category, log channel, moderators'));
+
 const sharedCommands = [
   command('candy', 'Your candy balance and history').addUserOption((o) => o.setName('member').setDescription('Whose balance (default: you)')),
   command('leaderboard', 'Standings for a game or for candy')
@@ -114,7 +131,7 @@ const adminCommand = command('admin', 'Staff tools: server settings, each game, 
 export const ADMIN_COMMANDS: string[] = [];
 export const STAFF_COMMANDS = ['admin'];
 
-const staffCommands = [adminCommand];
+const staffCommands = [adminCommand, pullroomCommand];
 
 export const GAME_COMMANDS: Record<'snowball' | 'halloween' | 'advent', SlashCommandBuilder[]> = {
   snowball: snowballCommands as SlashCommandBuilder[],
@@ -145,7 +162,11 @@ export function commandsFor(liveGames: Iterable<'snowball' | 'halloween' | 'adve
  * staff commands from members by default; this is the bot's own check, which
  * also holds if a server changes those defaults.
  */
+/** Subcommands that need more than their command does. */
+const SUB_LEVELS: Record<string, Level> = { 'pullroom admin': 'admin' };
+
 export function levelFor(key: string): Level {
+  if (SUB_LEVELS[key]) return SUB_LEVELS[key];
   const top = key.split(' ')[0]!;
   if (ADMIN_COMMANDS.includes(top)) return 'admin';
   if (STAFF_COMMANDS.includes(top)) return 'moderator';

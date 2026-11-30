@@ -12,6 +12,7 @@ import { syncPendingRewards } from './rewards.js';
 import { currencyFor } from '../domain/currency.js';
 import { postResults } from './results.js';
 import { tickTownle } from './handlers/townle.js';
+import { reconcilePulls } from './handlers/pullroom.js';
 import { alertStaff, fetchTextChannel, isMissingChannelError, syncChampionRole, type Bot } from './runtime.js';
 
 const running = new Set<string>();
@@ -130,6 +131,7 @@ export async function tickGuild(bot: Bot, guild: Guild): Promise<void> {
     await checkChannels(bot, guild);
     await tickTrickOrTreat(bot, guild);
     await tickAdvent(bot, guild);
+    await reconcilePulls(bot, guild).catch((err) => console.warn(`[${guild.id}] pullroom check failed`, err));
     await tickTownle(bot, guild).catch((err) => console.warn(`[${guild.id}] townle tick failed`, err));
     // Show or hide game commands as games start and end (no-op when unchanged).
     await syncGuildCommands(bot, guild);

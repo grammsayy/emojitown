@@ -11,6 +11,7 @@ import { manageHandlers } from '../src/discord/handlers/manage.js';
 import { visitorHandlers } from '../src/discord/handlers/visitors.js';
 import { panelHandlers } from '../src/discord/panels.js';
 import { townleHandlers } from '../src/discord/handlers/townle.js';
+import { pullroomHandlers } from '../src/discord/handlers/pullroom.js';
 
 function keys(cmd: RESTPostAPIChatInputApplicationCommandsJSONBody): string[] {
   const subs = (cmd.options ?? []).filter(
@@ -27,7 +28,7 @@ function keys(cmd: RESTPostAPIChatInputApplicationCommandsJSONBody): string[] {
 describe('slash commands', () => {
   const json = commands.map((c) => c.toJSON());
   const commandKeys = json.flatMap(keys);
-  const handlerKeys = [snowballHandlers, halloweenHandlers, adventHandlers, candyHandlers, seasonHandlers, helpHandlers, manageHandlers, visitorHandlers, panelHandlers, townleHandlers].flatMap((h) => Object.keys(h.chat ?? {}));
+  const handlerKeys = [snowballHandlers, halloweenHandlers, adventHandlers, candyHandlers, seasonHandlers, helpHandlers, manageHandlers, visitorHandlers, panelHandlers, townleHandlers, pullroomHandlers].flatMap((h) => Object.keys(h.chat ?? {}));
 
   it('build, pass discord.js validation and fit Discord\'s 8000-character limit', () => {
     // Discord counts names, descriptions and choice names/values across the whole command tree.
@@ -53,6 +54,9 @@ describe('slash commands', () => {
     // /admin is open to event staff; its menus hide admin-only actions.
     expect(levelFor('admin game')).toBe('moderator');
     expect(levelFor('admin server')).toBe('moderator');
+    // Pull moderators are chosen in the bot's settings, so the handler checks them; settings need an admin.
+    expect(levelFor('pullroom pull')).toBe('member');
+    expect(levelFor('pullroom admin')).toBe('admin');
   });
 
   it('keeps commands flat: no subcommand groups anywhere', () => {
@@ -62,7 +66,7 @@ describe('slash commands', () => {
   it('has the simplified member command set, open to everyone', () => {
     const member = commandKeys.filter((k) => levelFor(k) === 'member');
     expect([...member].sort()).toEqual(
-      ['advent', 'candy', 'collect', 'events', 'help', 'inventory', 'leaderboard', 'snowball join', 'snowball leave', 'stats', 'throw', 'townle guess', 'townle play', 'townle stats', 'treat', 'trick'].sort(),
+      ['advent', 'candy', 'collect', 'events', 'help', 'inventory', 'leaderboard', 'pullroom end', 'pullroom pull', 'snowball join', 'snowball leave', 'stats', 'throw', 'townle guess', 'townle play', 'townle stats', 'treat', 'trick'].sort(),
     );
   });
 });

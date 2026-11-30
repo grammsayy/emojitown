@@ -13,11 +13,12 @@ import { panelHandlers } from './panels.js';
 import { seasonChoices, seasonHandlers } from './handlers/season.js';
 import { snowballHandlers } from './handlers/snowball.js';
 import { townleHandlers, townleSuggestions } from './handlers/townle.js';
+import { pullroomHandlers } from './handlers/pullroom.js';
 import { reply, type Button, type ChatHandler, type ComponentHandler, type ConfirmHandler, type HandlerSet } from './interaction.js';
 import { assertLevel, type Bot, type Level } from './runtime.js';
 import { COLORS, embed } from './ui.js';
 
-const SETS: HandlerSet[] = [snowballHandlers, halloweenHandlers, adventHandlers, candyHandlers, seasonHandlers, helpHandlers, manageHandlers, visitorHandlers, panelHandlers, townleHandlers];
+const SETS: HandlerSet[] = [snowballHandlers, halloweenHandlers, adventHandlers, candyHandlers, seasonHandlers, helpHandlers, manageHandlers, visitorHandlers, panelHandlers, townleHandlers, pullroomHandlers];
 
 const chat = new Map<string, ChatHandler>();
 const components = new Map<string, ComponentHandler>();
@@ -82,8 +83,8 @@ export function inviteUrl(clientId: string, guildId?: string): string {
   return guildId ? `${base}&guild_id=${guildId}&disable_guild_select=true` : base;
 }
 
-/** View Channel, Send Messages, Embed Links, Attach Files, Read Message History, Manage Roles, plus for Townle: Create Public Threads, Send Messages in Threads, Manage Server (counts invite uses). */
-export const BOT_PERMISSIONS = '309506198560';
+/** View Channel, Send Messages, Embed Links, Attach Files, Read Message History, Manage Roles, plus for Townle: Create Public Threads, Send Messages in Threads, Manage Server (counts invite uses); for Pullroom: Manage Channels. */
+export const BOT_PERMISSIONS = '309506198576';
 
 export async function route(bot: Bot, i: Interaction): Promise<void> {
   if (!i.inCachedGuild()) {

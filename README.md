@@ -25,9 +25,9 @@ built-in `node:sqlite`, so nothing needs compiling and no C++ build tools are re
 2. **Invite the bot** with the `bot` and `applications.commands` scopes and these permissions:
    View Channel, Send Messages, Embed Links, Attach Files, Read Message History, Manage Roles (Champion role and item
    rewards), and for Townle Create Public Threads, Send Messages in Threads and Manage Server (counts invite uses).
-   Permissions integer: `309506198560`.
+   Permissions integer: `309506198576`.
    ```
-   https://discord.com/oauth2/authorize?client_id=<CLIENT_ID>&scope=bot+applications.commands&permissions=309506198560
+   https://discord.com/oauth2/authorize?client_id=<CLIENT_ID>&scope=bot+applications.commands&permissions=309506198576
    ```
    The bot does **not** need Administrator. In Server Settings → Roles, place the bot's role **above** the Champion role.
 3. **Configure** the environment (see `.env.example`): `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, and `DATABASE_PATH`

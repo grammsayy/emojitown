@@ -43,6 +43,9 @@ export class World {
   commandSyncs = 0;
   /** Threads started on messages. */
   threads: { id: string; name: string; parentMessage: string }[] = [];
+  deletedChannels: string[] = [];
+  /** Channels the bot created (guild.channels.create). */
+  created: any[] = [];
   /** Invite code → uses, for guild.invites.fetch(). */
   invites = new Map<string, number>();
   private seq = 0;
@@ -63,7 +66,20 @@ export class World {
           return json;
         },
       },
-      channels: { cache: this.channels, fetch: async (id: string) => this.channels.get(id) ?? null },
+      channels: {
+        cache: this.channels,
+        fetch: async (id: string) => this.channels.get(id) ?? null,
+        create: async (opts: any) => {
+          const ch = this.channel(`room${++this.seq}`, opts.type ?? 0, opts.parent ?? null);
+          ch.name = opts.name;
+          for (const o of opts.permissionOverwrites ?? []) {
+            const names = (list: bigint[] = []) => list.map((b) => Object.entries(PermissionFlagsBits).find(([, v]) => v === b)![0]);
+            ch.permissionOverwrites.set(o.id, names(o.allow), names(o.deny));
+          }
+          this.created.push(ch);
+          return ch;
+        },
+      },
       roles: { cache: this.roles, fetch: async (id: string) => this.roles.get(id) ?? null },
       invites: {
         fetch: async () => {
@@ -126,14 +142,33 @@ export class World {
     return r;
   }
 
-  channel(id: string) {
-    const ch = {
+  channel(id: string, type = 0, parentId: string | null = null) {
+    const world = this;
+    const ch: any = {
       id,
       name: id,
-      type: 0,
-      isTextBased: () => true,
+      type,
+      parentId,
+      get guild() {
+        return world.guild;
+      },
+      isTextBased: () => type !== 4,
+      isThread: () => false,
       toString: () => `<#${id}>`,
-      permissionsFor: () => ({ has: () => true }),
+      /** Members can see a channel unless their own override or an @everyone override denies it (admins always can). */
+      permissionsFor: (m: any) => ({
+        has: (p: bigint) => {
+          if (!m?.id || p !== PermissionFlagsBits.ViewChannel || m.permissions?.has?.()) return true;
+          const own = ch.permissionOverwrites.cache.get(m.id);
+          if (own?.allow.has(p)) return true;
+          if (own?.deny.has(p)) return false;
+          return !ch.permissionOverwrites.cache.get(world.guild.id)?.deny.has(p);
+        },
+      }),
+      delete: async () => {
+        world.channels.delete(id);
+        world.deletedChannels.push(id);
+      },
       permissionOverwrites: this.overwrites(),
       send: async (payload: any) => {
         const message = this.makeMessage(id, payload);
@@ -141,7 +176,12 @@ export class World {
         return message;
       },
       messages: {
-        fetch: async (mid: string) => {
+        fetch: async (mid: any) => {
+          if (typeof mid === 'object') {
+            const list = [...this.messages.values()].filter((m) => m.channelId === id && !m.deleted).reverse();
+            const from = mid.before ? list.findIndex((m) => m.id === mid.before) + 1 : 0;
+            return new Map(list.slice(from, from + mid.limit).map((m) => [m.id, m]));
+          }
           const m = this.messages.get(mid);
           if (!m) throw Object.assign(new Error('Unknown Message'), { code: 10008 });
           return m;
@@ -152,21 +192,34 @@ export class World {
     return ch;
   }
 
-  /** Per-member channel permission overrides, like discord.js's PermissionOverwriteManager. */
+  /** Per-member channel permission overrides, like discord.js's PermissionOverwriteManager (true = allow, false = deny, null = clear). */
   private overwrites() {
-    const cache = new Map<string, { names: Set<string>; allow: { bitfield: bigint; has(p: bigint): boolean }; deny: { bitfield: bigint } }>();
-    const make = (names: Set<string>) => {
-      const bits = [...names].reduce((n, k) => n | (PermissionFlagsBits as Record<string, bigint>)[k]!, 0n);
-      return { names, allow: { bitfield: bits, has: (p: bigint) => (bits & p) === p }, deny: { bitfield: 0n } };
+    type Ov = { names: Set<string>; denied: Set<string>; allow: { bitfield: bigint; has(p: bigint): boolean }; deny: { bitfield: bigint; has(p: bigint): boolean } };
+    const cache = new Map<string, Ov>();
+    const bitsOf = (names: Set<string>) => [...names].reduce((n, k) => n | (PermissionFlagsBits as Record<string, bigint>)[k]!, 0n);
+    const make = (names: Set<string>, denied: Set<string>): Ov => {
+      const a = bitsOf(names);
+      const d = bitsOf(denied);
+      return { names, denied, allow: { bitfield: a, has: (p: bigint) => (a & p) === p }, deny: { bitfield: d, has: (p: bigint) => (d & p) === p } };
     };
     return {
       cache,
-      edit: async (id: string, perms: Record<string, boolean | null>) => {
+      edits: 0,
+      edit: async function (this: { edits: number }, id: string, perms: Record<string, boolean | null>) {
+        this.edits++;
         const names = new Set(cache.get(id)?.names ?? []);
-        for (const [k, v] of Object.entries(perms)) v ? names.add(k) : names.delete(k);
-        cache.set(id, make(names));
+        const denied = new Set(cache.get(id)?.denied ?? []);
+        for (const [k, v] of Object.entries(perms)) {
+          names.delete(k);
+          denied.delete(k);
+          if (v === true) names.add(k);
+          if (v === false) denied.add(k);
+        }
+        cache.set(id, make(names, denied));
       },
       delete: async (id: string) => cache.delete(id),
+      /** Test helper: set an override directly. */
+      set: (id: string, allow: string[], deny: string[] = []) => cache.set(id, make(new Set(allow), new Set(deny))),
     };
   }
 
@@ -177,6 +230,10 @@ export class World {
       url: `https://discord.test/${channelId}/${id}`,
       channelId,
       payload,
+      content: typeof payload === 'string' ? payload : (payload?.content ?? ''),
+      author: { tag: 'emojitown#0001', username: 'emojitown' },
+      attachments: new Map(),
+      createdTimestamp: this.ctx.now() + this.seq,
       edit: async (p: any) => {
         m.payload = p;
         return m;
@@ -230,6 +287,10 @@ export class World {
         calls.push({ type: 'update', payload });
       },
       deferUpdate: async () => calls.push({ type: 'deferUpdate', payload: null }),
+      deferReply: async () => {
+        i.deferred = true;
+        calls.push({ type: 'deferReply', payload: null });
+      },
       showModal: async (payload: any) => calls.push({ type: 'modal', payload: payload.toJSON ? payload.toJSON() : payload }),
     };
     return i;
@@ -319,7 +380,7 @@ export class World {
         const d = (f.options as { value: string; default?: boolean }[]).find((o) => o.default) ?? f.options.find((o) => o.value === f.value);
         if (d) form[f.id] = d.value;
       }
-      if ((f.kind === 'channel' || f.kind === 'role') && f.value) form[f.id] = f.value;
+      if ((f.kind === 'channel' || f.kind === 'role' || f.kind === 'user') && f.value) form[f.id] = f.value;
     }
     for (const [k, v] of Object.entries(values)) {
       if (v === null || v === undefined) delete form[k];

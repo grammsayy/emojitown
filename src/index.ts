@@ -10,6 +10,9 @@ import { markDeparted, markReturned } from './domain/members.js';
 import { inviteUrl, route } from './discord/router.js';
 import { auditLogger, syncChampionRole, type Bot } from './discord/runtime.js';
 import { startScheduler } from './discord/scheduler.js';
+import { endPull, hideNewChannel } from './discord/handlers/pullroom.js';
+import { activePullByRoom, activePullFor } from './domain/pullroom.js';
+import { SYSTEM_ACTOR } from './domain/lifecycle.js';
 
 // Hosting panels often start the bot with plain `node`, so read .env here as
 // well. Variables already set in the environment take priority.
@@ -81,6 +84,8 @@ client.on(
   safely('guildMemberRemove', (m) => {
     markDeparted(ctx, m.guild.id, m.id);
     void syncChampionRole(bot, m.guild.id);
+    const pull = activePullFor(ctx, m.guild.id, m.id);
+    if (pull) void endPull(bot, m.guild, pull, 'member-left', SYSTEM_ACTOR).catch((err) => console.error('pullroom end failed', err));
   }),
 );
 
@@ -89,6 +94,20 @@ client.on(
   safely('guildMemberAdd', (m) => {
     if (markReturned(ctx, m.guild.id, m.id)) void syncChampionRole(bot, m.guild.id);
   }),
+);
+
+client.on(
+  Events.ChannelDelete,
+  safely('channelDelete', (ch) => {
+    if (!('guild' in ch) || !ch.guild) return;
+    const pull = activePullByRoom(ctx, ch.guild.id, ch.id);
+    if (pull) void endPull(bot, ch.guild, pull, 'room-deleted', SYSTEM_ACTOR).catch((err) => console.error('pullroom end failed', err));
+  }),
+);
+
+client.on(
+  Events.ChannelCreate,
+  safely('channelCreate', (ch) => void hideNewChannel(bot, ch).catch(() => undefined)),
 );
 
 // Log and keep running: one failed handler must not take the bot down for every server.

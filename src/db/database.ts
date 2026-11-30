@@ -520,6 +520,38 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (guild_id, number)
   );
   `,
+  `
+  -- Pullroom: staff pull a member into a private room; every other channel is hidden from them meanwhile.
+  CREATE TABLE pull_settings (
+    guild_id TEXT PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    category_id TEXT,
+    log_channel_id TEXT,
+    mod_user_ids_json TEXT NOT NULL DEFAULT '[]',
+    mod_role_ids_json TEXT NOT NULL DEFAULT '[]'
+  );
+  CREATE TABLE pull_rooms (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    room_id TEXT,
+    actor_id TEXT NOT NULL,
+    reason TEXT,
+    state TEXT NOT NULL DEFAULT 'active',
+    started_at INTEGER NOT NULL,
+    ended_at INTEGER,
+    ended_by TEXT,
+    end_reason TEXT
+  );
+  CREATE INDEX pull_rooms_active ON pull_rooms (guild_id, state);
+  -- The member's own View Channel override on each channel before the pull ('allow' or 'none'), to put back afterwards.
+  CREATE TABLE pull_overrides (
+    pull_id INTEGER NOT NULL REFERENCES pull_rooms (id),
+    channel_id TEXT NOT NULL,
+    original TEXT NOT NULL,
+    PRIMARY KEY (pull_id, channel_id)
+  );
+  `,
 ];
 
 export function migrate(db: DB): void {

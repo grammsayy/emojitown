@@ -36,6 +36,7 @@ import { manageActions, statusEmbed } from './handlers/manage.js';
 import { TEST_MESSAGES } from './handlers/messageTest.js';
 import { visitorActions } from './handlers/visitors.js';
 import { townlePanel } from './handlers/townle.js';
+import { pullroomPanel } from './handlers/pullroom.js';
 
 // Staff tools are menus: `/admin game halloween` shows what is going on and a list of
 // actions; picking one opens a form with only the fields that action needs.
@@ -57,7 +58,7 @@ export type Field =
   | (FieldBase & { kind: 'select'; options: { label: string; value: string; description?: string }[]; value?: string | null; orText?: boolean })
   | (FieldBase & { kind: 'channel'; multi?: boolean; value?: string[]; types?: ChannelType[] })
   | (FieldBase & { kind: 'role'; multi?: boolean; value?: string[] })
-  | (FieldBase & { kind: 'user' })
+  | (FieldBase & { kind: 'user'; multi?: boolean; value?: string[] })
   | (FieldBase & { kind: 'file' });
 
 export interface Action {
@@ -787,6 +788,7 @@ export const PANELS: Record<string, Panel> = {
     actions: [pick(LIB.season, 'advent'), pick(LIB.season, 'door'), pick(LIB.season, 'repost-door'), ...lifecycle('advent'), exportData('advent')],
   },
   townle: townlePanel,
+  pullroom: pullroomPanel,
   player: LIB.player,
 };
 
@@ -820,7 +822,8 @@ async function panelMessage(bot: Bot, guild: Guild, member: GuildMember, panel: 
 /** `/admin server`, `/admin game <game>`, `/admin player`: the menu. */
 export async function openPanel(bot: Bot, i: ChatInput) {
   const sub = i.options.getSubcommand(false);
-  const key = sub === 'game' ? i.options.getString('game', true) : (sub ?? i.commandName);
+  // `/admin server|game|player`, or a feature's own `/<feature> admin` (e.g. /pullroom admin, /xp admin).
+  const key = i.commandName !== 'admin' ? i.commandName : sub === 'game' ? i.options.getString('game', true) : (sub ?? i.commandName);
   const panel = PANELS[key];
   if (!panel) throw new UserError('That menu no longer exists. Run `/admin` again.');
   await reply(i, await panelMessage(bot, i.guild, i.member, panel));
@@ -885,7 +888,11 @@ function buildModal(panel: Panel, action: Action, fields: Field[]): ModalBuilder
         break;
       }
       case 'user':
-        label.setUserSelectMenuComponent(new UserSelectMenuBuilder().setCustomId(f.id).setRequired(!!f.required).setMinValues(f.required ? 1 : 0).setMaxValues(1));
+        {
+          const u = new UserSelectMenuBuilder().setCustomId(f.id).setRequired(!!f.required).setMinValues(f.required ? 1 : 0).setMaxValues(f.multi ? 25 : 1);
+          if (f.value?.length) u.setDefaultUsers(...f.value);
+          label.setUserSelectMenuComponent(u);
+        }
         break;
       case 'file':
         label.setFileUploadComponent(new FileUploadBuilder().setCustomId(f.id).setRequired(!!f.required).setMinValues(f.required ? 1 : 0).setMaxValues(1));
@@ -1047,6 +1054,7 @@ export const panelHandlers: HandlerSet = {
     'admin server': openPanel,
     'admin game': openPanel,
     'admin player': openPanel,
+    'pullroom admin': openPanel,
   },
   components: {
     // Menu pick: `panel|<panel>` with the action as the selected value.
