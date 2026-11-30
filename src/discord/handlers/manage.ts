@@ -152,11 +152,11 @@ async function setupServer(bot: Bot, i: ChatInput) {
     e.addFields(
       field(
         'One more step',
-        `So ${addRoles.join(', ')} can see the staff commands: **Server Settings → Integrations → emojitown**, open \`/season\` and \`/player\`, and add the role to each.`,
+        `So ${addRoles.join(', ')} can see the staff commands: **Server Settings → Integrations → emojitown**, open \`/admin\`, and add the role.`,
       ),
     );
   }
-  e.addFields(field('Next', 'Set up a game with `/season`.'));
+  e.addFields(field('Next', 'Set up a game with `/admin game`.'));
   await reply(i, { embeds: [e] });
 }
 
@@ -365,7 +365,7 @@ async function setupContent(bot: Bot, i: ChatInput) {
   if (!file) {
     const pack = getPack(bot.ctx, i.guildId, game);
     await reply(i, {
-      content: `Here is the current ${FEATURE_LABEL[game]} content (${label(version)}). Edit it and upload it back with \`/season\` → **Content file**. Nothing changed.`,
+      content: `Here is the current ${FEATURE_LABEL[game]} content (${label(version)}). Edit it and upload it back with \`/admin game:${game}\` → **Content file**. Nothing changed.`,
       files: [new AttachmentBuilder(Buffer.from(JSON.stringify(pack, null, 2)), { name: `${game}-content.json` })],
     });
     return;
@@ -400,7 +400,7 @@ async function setupStatus(bot: Bot, i: ChatInput) {
 }
 
 /** Setup checklist: the server basics (optional) and each game's state and readiness. */
-export async function statusEmbed(bot: Bot, guild: Guild, withServer: boolean) {
+export async function statusEmbed(bot: Bot, guild: Guild, withServer: boolean, only?: Feature[]) {
   const i = { guildId: guild.id, guild };
   const cfg = getConfig(bot.ctx, i.guildId);
   const e = embed(COLORS.staff, withServer ? '⚙️ emojitown settings' : '🗓️ emojitown seasons');
@@ -415,7 +415,7 @@ export async function statusEmbed(bot: Bot, guild: Guild, withServer: boolean) {
       ].join('\n'),
     ),
   );
-  for (const game of ['halloween', 'snowball', 'advent'] as Feature[]) {
+  for (const game of only ?? (['halloween', 'snowball', 'advent'] as Feature[])) {
     const ev = getCurrentEvent(bot.ctx, i.guildId, game) ?? listEvents(bot.ctx, i.guildId, game).find((x) => x.state === 'draft' || x.state === 'scheduled');
     if (!ev) {
       e.addFields(field(`${GAME_ICON[game]} ${FEATURE_LABEL[game]}`, 'Not set up yet.'));
@@ -426,7 +426,7 @@ export async function statusEmbed(bot: Bot, guild: Guild, withServer: boolean) {
     if (game === 'halloween' && ev.state === 'active') lines.push(visitorStatusText(bot, i.guildId));
     if (game !== 'advent') {
       const v = ev.contentVersion ?? latestVersion(bot.ctx, i.guildId, game);
-      lines.push(v === 0 ? '⚠️ Using placeholder content (`/season` → **Content file**)' : `Content: v${v}`);
+      lines.push(v === 0 ? `⚠️ Using placeholder content (\`/admin game:${game}\` → **Content file**)` : `Content: v${v}`);
     } else {
       lines.push(`Doors written: ${listDoors(bot.ctx, i.guildId, ev.id).length}/${cfg.adventDoorCount}`);
     }
@@ -447,7 +447,7 @@ const game = (i: ChatInput) => i.options.getString('game', true) as Feature;
 async function adminStart(bot: Bot, i: ChatInput) {
   const ev = requireTargetEvent(bot, i.guildId, game(i));
   if (ev.state === 'active') return reply(i, `**${ev.name}** is already live. Nothing changed.`);
-  if (ev.state === 'paused') throw new UserError(`**${ev.name}** is paused. Use \`/season\` → **Resume a paused game** instead.`);
+  if (ev.state === 'paused') throw new UserError(`**${ev.name}** is paused. Use \`/admin game:${ev.feature}\` → **Resume** instead.`);
   const d = await discordChecks(bot, i.guild, ev.feature);
   const started = startEvent(bot.ctx, i.guildId, ev.id, i.user.id, d.errors);
   if (started.feature === 'halloween') void syncChampionRole(bot, i.guildId);
@@ -519,7 +519,7 @@ async function askWipe(bot: Bot, i: ChatInput, everyone: boolean) {
       [
         `This deletes ${who}: **${row.items}** owned item${row.items === 1 ? '' : 's'}.`,
         'Candy already earned is kept. The Champion is recalculated.',
-        "**This can't be undone** (items can only be given back one at a time with `/player` → **Give an item**).",
+        "**This can't be undone** (items can only be given back one at a time with `/admin player` → **Give an item**).",
       ].join('\n'),
     ),
   );
@@ -554,7 +554,7 @@ async function modPause(bot: Bot, i: ChatInput) {
   if (ev.state === 'paused') return reply(i, `**${ev.name}** is already paused. Nothing changed.`);
   const { event, closed } = pauseEvent(bot.ctx, i.guildId, ev.id, i.options.getString('reason', true), i.user.id);
   for (const enc of closed) await syncEncounterMessage(bot, i.guild, enc);
-  await reply(i, `**${event.name}:** 🟢 live → ⏸️ paused. Progress is kept; nothing new happens until \`/season\` → **Resume a paused game**.`);
+  await reply(i, `**${event.name}:** 🟢 live → ⏸️ paused. Progress is kept; nothing new happens until \`/admin game:${event.feature}\` → **Resume**.`);
 }
 
 async function modResume(bot: Bot, i: ChatInput) {
@@ -571,7 +571,7 @@ async function modExclude(bot: Bot, i: ChatInput, on: boolean) {
   const changed = on ? exclude(bot.ctx, i.guildId, member.id, scope, reason, i.user.id) : include(bot.ctx, i.guildId, member.id, scope, reason, i.user.id);
   if (changed.includes('halloween')) void syncChampionRole(bot, i.guildId);
   const lines = changed.map((f) => `**${member} in ${FEATURE_LABEL[f]}:** ${on ? 'playing → excluded' : 'excluded → playing'}`);
-  await reply(i, `${lines.join('\n')}\n${on ? 'Their progress is kept. Candy is unchanged (an admin can use `/player` → **Give or take candy** with a negative amount if needed).' : 'Standings were recalculated.'}`);
+  await reply(i, `${lines.join('\n')}\n${on ? 'Their progress is kept. Candy is unchanged (an admin can use `/admin player` → **Give or take candy** with a negative amount if needed).' : 'Standings were recalculated.'}`);
 }
 
 async function modRepostDoor(bot: Bot, i: ChatInput) {
@@ -613,7 +613,7 @@ async function renameCurrency(bot: Bot, i: ChatInput) {
   await reply(i, { embeds: [e] });
 }
 
-/** Staff actions, run from the /settings, /season and /player menus (see panels.ts). */
+/** Staff actions, run from the /admin menus (see panels.ts). */
 export const manageActions: Record<string, ChatHandler> = {
   'settings edit': setupServer,
   'settings status': setupStatus,

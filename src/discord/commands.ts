@@ -83,23 +83,26 @@ const sharedCommands = [
   ),
 ];
 
-// Staff commands are menus (see panels.ts): one command per topic, each
-// opening a list of actions with a form for the details. The menu only lists
-// what the person may do.
-//   Admins (Manage Server): /settings /visitor
-//   Event staff (staff role) and admins: /season /player
+// Staff tools are menus (see panels.ts) behind one command, /admin, for event
+// staff and admins. Picking an action opens a form with the details. Each menu
+// only lists what the person may do.
 
-const settingsCommand = command('settings', 'Server settings and setup checklist (admins)').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
-const seasonCommand = command('season', 'Set up and run the games: start, pause, end, preview, announce…').setDefaultMemberPermissions(
-  PermissionFlagsBits.ManageGuild,
-);
-const visitorCommand = command('visitor', 'Halloween visitors: add, edit, classes, spreadsheet (admins)').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
-const playerCommand = command('player', "One member's items, candy, history and access").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
+/** Every staff tool is one command with three parts. Each opens a menu that only lists what the person may do. */
+const adminCommand = command('admin', 'Staff tools: server settings, each game, and member help')
+  .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+  .addSubcommand((s) => s.setName('server').setDescription('Server settings and setup checklist, and the name for candy'))
+  .addSubcommand((s) =>
+    s
+      .setName('game')
+      .setDescription('Set up and run one game: start, pause, end, preview, announce, content…')
+      .addStringOption((o) => o.setName('game').setDescription('Which game').setRequired(true).addChoices(...GAMES)),
+  )
+  .addSubcommand((s) => s.setName('player').setDescription("Help or correct one member: items, candy, history, access"));
 
-export const ADMIN_COMMANDS = ['settings', 'visitor'];
-export const STAFF_COMMANDS = ['season', 'player'];
+export const ADMIN_COMMANDS: string[] = [];
+export const STAFF_COMMANDS = ['admin'];
 
-const staffCommands = [settingsCommand, seasonCommand, visitorCommand, playerCommand];
+const staffCommands = [adminCommand];
 
 export const GAME_COMMANDS: Record<'snowball' | 'halloween' | 'advent', SlashCommandBuilder[]> = {
   snowball: snowballCommands as SlashCommandBuilder[],

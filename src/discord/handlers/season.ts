@@ -43,7 +43,7 @@ export function stateLabel(ev: SeasonEvent): string {
 /** The event a staff command about `game` acts on: the running one, else the upcoming one. */
 export function requireTargetEvent(bot: Bot, guildId: string, game: Feature): SeasonEvent {
   const ev = getTargetEvent(bot.ctx, guildId, game);
-  if (!ev) throw new UserError(`${FEATURE_LABEL[game]} isn't set up yet. Run \`/season\` → **${SETUP_ACTION[game]}** first.`);
+  if (!ev) throw new UserError(`${FEATURE_LABEL[game]} isn't set up yet. Run \`/admin game:${game}\` → **${SETUP_ACTION[game]}** first.`);
   return ev;
 }
 

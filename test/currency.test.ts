@@ -21,10 +21,10 @@ describe('renaming candy', () => {
     await w.staff('owner', 'season halloween', { channel: 'spooky' });
 
     // Event staff (not just admins) can rename.
-    const r = text(await w.action('mod', 'season', 'currency', { halloween: '🎃 candy corn', advent: '🍪 cookies' }));
+    const r = text(await w.action('mod', 'server', 'currency', { halloween: '🎃 candy corn', advent: '🍪 cookies' }));
     expect(r).toContain('**Halloween:** same as default → 🎃 candy corn');
     expect(r).toContain('**Advent Calendar:** same as default → 🍪 cookies');
-    expect(text(await w.action('mod', 'season', 'currency', { halloween: '🎃 candy corn', advent: '🍪 cookies' }))).toContain('Nothing changed');
+    expect(text(await w.action('mod', 'server', 'currency', { halloween: '🎃 candy corn', advent: '🍪 cookies' }))).toContain('Nothing changed');
 
     // Halloween is live, so general messages use its name.
     await w.staff('owner', 'adjust candy', { member: 'alice', amount: 12, reason: 'test' }).then((c) => w.button('owner', c.at(-1)!.payload.components[0].components[0].data.custom_id));
@@ -40,12 +40,12 @@ describe('renaming candy', () => {
     expect(win).toContain('"name":"Candy corn"');
 
     // Clearing a game's name goes back to the default; the default can be renamed too.
-    await w.action('mod', 'season', 'currency', { default: '💎 gems', halloween: null, advent: '🍪 cookies' });
+    await w.action('mod', 'server', 'currency', { default: '💎 gems', halloween: null, advent: '🍪 cookies' });
     expect(currencyFor(w.ctx, 'g1', 'halloween')).toEqual({ emoji: '💎', name: 'gems' });
     expect(currencyFor(w.ctx, 'g1', 'advent')).toEqual({ emoji: '🍪', name: 'cookies' });
     expect(text(await w.command('alice', 'candy'))).toContain('12 gems');
 
     // Members can't rename.
-    expect(text(await w.action('alice', 'season', 'currency', { default: '🪙 coins' }))).toContain('Only event staff');
+    expect(text(await w.action('alice', 'server', 'currency', { default: '🪙 coins' }))).toContain('Only event staff');
   });
 });

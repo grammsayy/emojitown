@@ -35,7 +35,7 @@ async function pauseForMissingChannel(bot: Bot, guild: Guild, feature: Feature, 
     bot,
     guild.id,
     `${FEATURE_LABEL[feature]} paused`,
-    `The bot can't use <#${channelId}>, so **${ev.name}** was paused. Fix the channel or its permissions (or pick a new one with \`/season\` → **${SETUP_ACTION[feature]}**), then run \`/season\` → **Resume a paused game**.`,
+    `The bot can't use <#${channelId}>, so **${ev.name}** was paused. Fix the channel or its permissions (or pick a new one with \`/admin game:${feature}\` → **${SETUP_ACTION[feature]}**), then run \`/admin game:${feature}\` → **Resume**.`,
   );
 }
 

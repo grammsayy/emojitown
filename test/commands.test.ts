@@ -46,14 +46,12 @@ describe('slash commands', () => {
   it('locks staff commands on Discord and leaves member commands open', () => {
     const manageGuild = PermissionFlagsBits.ManageGuild.toString();
     for (const c of json) {
-      if (['settings', 'season', 'visitor', 'player'].includes(c.name)) expect(c.default_member_permissions, c.name).toBe(manageGuild);
+      if (['admin'].includes(c.name)) expect(c.default_member_permissions, c.name).toBe(manageGuild);
       else expect(c.default_member_permissions ?? null, c.name).toBeNull();
     }
-    // /season and /player are open to event staff; their menus hide admin-only actions.
-    expect(levelFor('settings')).toBe('admin');
-    expect(levelFor('visitor')).toBe('admin');
-    expect(levelFor('season')).toBe('moderator');
-    expect(levelFor('player')).toBe('moderator');
+    // /admin is open to event staff; its menus hide admin-only actions.
+    expect(levelFor('admin game')).toBe('moderator');
+    expect(levelFor('admin server')).toBe('moderator');
   });
 
   it('keeps commands flat: no subcommand groups anywhere', () => {

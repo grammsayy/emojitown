@@ -246,7 +246,7 @@ describe('Halloween, set up with one command', () => {
     w.channels.delete('spooky');
     await w.tick();
     expect(getCurrentEvent(w.ctx, 'g1', 'halloween')!.state).toBe('paused');
-    expect(w.sent.some((s) => s.channelId === 'logs' && JSON.stringify(s.payload).includes('**Resume a paused game**'))).toBe(true);
+    expect(w.sent.some((s) => s.channelId === 'logs' && JSON.stringify(s.payload).includes('**Resume**'))).toBe(true);
   });
 });
 
@@ -305,7 +305,7 @@ describe('Advent Calendar', () => {
     }
     const edit = await w.staff('owner', 'season door', { day: 5, candy: 15 });
     expect(text(await w.modal('owner', edit[0]!.payload.custom_id, { title: 'Door 5', message: 'Surprise 5' }))).toContain('**Candy:** 10 → 15');
-    expect(text(await w.command('owner', 'settings'))).toContain('✅ Ready');
+    expect(text(await w.command('owner', 'admin server'))).toContain('✅ Ready');
 
     // Before unlock: /advent shows when today's door opens.
     w.ctx.set('2026-12-01T07:00:00Z');
@@ -355,7 +355,7 @@ describe('command visibility follows which games are live', () => {
   it('shows only the live game’s commands, and reports when they appear or disappear', async () => {
     const w = new World('2026-10-05T12:00:00Z');
     await w.tick();
-    expect(w.registered).toEqual(['candy', 'events', 'help', 'leaderboard', 'player', 'season', 'settings', 'visitor']);
+    expect(w.registered).toEqual(['admin', 'candy', 'events', 'help', 'leaderboard']);
 
     const setup = await w.staff('owner', 'season halloween', { channel: 'spooky' });
     expect(text(setup)).toContain('**Member commands:** now showing /inventory, /treat, /trick');
@@ -401,16 +401,16 @@ describe('changing visitor waits on a live Halloween', () => {
     w.ctx.advance(21_000);
     await w.tick();
     expect(w.sent.some((s) => s.channelId === 'spooky')).toBe(false);
-    expect(text(await w.command('owner', 'settings'))).toContain('Post a message in <#spooky>');
+    expect(text(await w.command('owner', 'admin server'))).toContain('Post a message in <#spooky>');
 
     // Someone chats: a visitor arrives within the 10s re-check (not a whole minute).
     recordActivity(w.ctx, 'g1', 'spooky');
-    expect(text(await w.command('owner', 'settings'))).toContain('Next visitor');
+    expect(text(await w.command('owner', 'admin server'))).toContain('Next visitor');
     w.ctx.advance(10_000);
     w.ctx.rolls = [0, 0, 0.1];
     await w.tick();
     expect(w.sent.some((s) => s.channelId === 'spooky')).toBe(true);
-    expect(text(await w.command('owner', 'settings'))).toContain('A visitor is in <#spooky> right now');
+    expect(text(await w.command('owner', 'admin server'))).toContain('A visitor is in <#spooky> right now');
   });
 });
 
@@ -497,7 +497,7 @@ describe('message previews', () => {
     const w = new World('2026-10-05T12:00:00Z');
     await w.staff('owner', 'season halloween', { channel: 'spooky' });
 
-    const form = PANELS.season.actions.find((a) => a.id === 'preview-halloween')!.fields!(w.bot, w.guild);
+    const form = PANELS.halloween.actions.find((a) => a.id === 'preview-halloween')!.fields!(w.bot, w.guild);
     const message = form.find((f) => f.id === 'message')!;
     expect(message.kind === 'select' && message.options[0]!.label).toBe(`All ${TEST_MESSAGES.halloween.length} messages`);
 
@@ -524,7 +524,7 @@ describe('message previews', () => {
     // Advent without doors explains what's missing instead of failing.
     await w.staff('owner', 'season advent', { channel: 'advent' });
     expect(text(await w.staff('owner', 'game preview', { game: 'advent', message: 'door-post' }))).toContain('No doors are written yet');
-    expect(text(await w.staff('owner', 'game preview', { game: 'snowball', message: 'results' }))).toContain('Run `/season` → **Set up Snowball Fights** first');
+    expect(text(await w.staff('owner', 'game preview', { game: 'snowball', message: 'results' }))).toContain('Run `/admin game:snowball` → **Set up Snowball Fights** first');
     await w.staff('owner', 'season snowball', { channel: 'snow' });
     const snow = await w.staff('owner', 'game preview', { game: 'snowball', message: 'all' });
     expect(snow.filter((c) => c.type !== 'update')).toHaveLength(TEST_MESSAGES.snowball.length);
@@ -571,19 +571,17 @@ describe('player items and wipes', () => {
   it('/settings with no options shows the checklist; /help lists staff commands only to staff', async () => {
     const w = new World('2026-10-05T12:00:00Z');
     await serverSetup(w);
-    expect(text(await w.command('owner', 'settings'))).toContain('emojitown settings');
+    expect(text(await w.command('owner', 'admin server'))).toContain('emojitown settings');
     const member = text(await w.command('alice', 'help'));
-    expect(member).not.toContain('/season');
-    expect(member).not.toContain('/player');
-    expect(member).not.toContain('/settings');
+    expect(member).not.toContain('/admin');
     w.members.get('mod')!.roles.cache.set('staff', true);
     const staff = text(await w.command('mod', 'help'));
-    expect(staff).toContain('/player');
-    expect(staff).toContain('/season');
-    expect(staff).not.toContain('/settings');
+    expect(staff).toContain('/admin player');
+    expect(staff).toContain('/admin game');
+    expect(staff).not.toContain('Admin commands');
     const admin = text(await w.command('owner', 'help'));
-    expect(admin).toContain('/settings');
-    expect(admin).toContain('/visitor');
+    expect(admin).toContain('Admin commands');
+    expect(admin).toContain('Halloween visitors, items and rewards');
   });
 });
 
@@ -600,24 +598,28 @@ describe('staff menus', () => {
     await serverSetup(w);
     w.members.get('mod')!.roles.cache.set('staff', true);
 
-    expect(text(await w.command('alice', 'season'))).toContain('Only event staff');
-    expect(text(await w.command('mod', 'settings'))).toContain('Only server administrators');
+    expect(text(await w.command('alice', 'admin game', { game: 'halloween' }))).toContain('Only event staff');
+    // Staff see only what they may do: in /admin server that's renaming candy.
+    const modServer = text(await w.command('mod', 'admin server'));
+    expect(modServer).toContain('pact|server|currency');
+    expect(modServer).not.toContain('pact|server|edit');
 
-    const modSeason = options(await w.command('mod', 'season'));
-    expect(modSeason).toEqual(expect.arrayContaining(['pause', 'resume', 'preview-halloween', 'send-visitor-away', 'fix-champion', 'repost-door']));
+    const modSeason = options(await w.command('mod', 'admin game', { game: 'halloween' }));
+    expect(modSeason).toEqual(expect.arrayContaining(['pause', 'resume', 'preview-halloween', 'send-visitor-away', 'fix-champion']));
+    expect(options(await w.command('mod', 'admin game', { game: 'advent' }))).toEqual(expect.arrayContaining(['pause', 'resume', 'preview-advent', 'repost-door']));
     expect(modSeason).not.toContain('start');
     expect(modSeason).not.toContain('wipe-items');
-    const ownerSeason = options(await w.command('owner', 'season'));
+    const ownerSeason = options(await w.command('owner', 'admin game', { game: 'halloween' }));
     expect(ownerSeason).toEqual(expect.arrayContaining(['halloween', 'start', 'end', 'wipe-items', 'export', 'pause']));
     expect(ownerSeason.length).toBeLessThanOrEqual(25);
 
-    const modPlayer = options(await w.command('mod', 'player'));
+    const modPlayer = options(await w.command('mod', 'admin player'));
     expect(modPlayer).toContain('remove-item');
     expect(modPlayer).not.toContain('candy');
-    expect(options(await w.command('owner', 'player'))).toContain('candy');
+    expect(options(await w.command('owner', 'admin player'))).toContain('candy');
 
     // Picking an admin action you can't use (e.g. an old menu) is refused.
-    expect(text(await w.select('mod', 'panel|season', ['wipe-items']))).toContain('Only server administrators');
+    expect(text(await w.select('mod', 'panel|halloween', ['wipe-items']))).toContain('Only server administrators');
   });
 
   it('every action opens a valid form (max 5 fields) prefilled with the current values', async () => {
@@ -626,7 +628,16 @@ describe('staff menus', () => {
     await w.staff('owner', 'season halloween', { channel: 'spooky' });
     const { PANELS } = await import('../src/discord/panels.js');
     for (const panel of Object.values(PANELS)) {
-      for (const a of panel.actions.filter((x) => x.fields)) {
+      // Actions whose form would be empty (e.g. Start inside a game's own menu) run straight away instead.
+      const withForm = panel.actions.filter((x) => {
+        try {
+          return (x.fields?.(w.bot, w.guild) ?? []).length > 0;
+        } catch {
+          return true; // the form reports its own problem (e.g. nothing to export yet)
+        }
+      });
+      for (const a of withForm) {
+        if (a.id === 'export-data' && panel.name !== 'halloween') continue; // nothing to export before setup
         const calls = await w.select('owner', `panel|${panel.name}`, [a.id]);
         const modal = calls.find((c) => c.type === 'modal');
         expect(modal, `${panel.name}/${a.id}: ${text(calls)}`).toBeDefined();
@@ -634,17 +645,17 @@ describe('staff menus', () => {
         expect(modal!.payload.custom_id).toBe(`act|${panel.name}|${a.id}`);
       }
     }
-    const timing = await w.select('owner', 'panel|season', ['halloween-timing']);
+    const timing = await w.select('owner', 'panel|halloween', ['halloween-timing']);
     expect(text(timing)).toContain('"value":"10m"');
     expect(text(timing)).toContain('"value":"5s"');
     // Small menus use buttons.
-    expect(findCustomId((await w.command('owner', 'settings'))[0]!.payload, 'pact|')).toBe('pact|settings|edit');
+    expect(findCustomId((await w.command('owner', 'admin server'))[0]!.payload, 'pact|')).toBe('pact|server|edit');
   });
 
   it('a form that needs a second step continues with a button', async () => {
     const w = new World('2026-10-05T12:00:00Z');
     await serverSetup(w);
-    const i = await w.action('owner', 'visitor', 'add', { class: 'rare' });
+    const i = await w.action('owner', 'halloween', 'add', { class: 'rare' });
     expect(i[0]!.type).toBe('modal'); // pressed Continue: the name and texts form opened
     expect(i[0]!.payload.custom_id).toMatch(/^visitorform\|/);
   });

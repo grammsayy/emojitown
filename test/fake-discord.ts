@@ -351,12 +351,18 @@ export class World {
       return { channels: [...new Set([...getChannels(this.bot.ctx, GUILD, game), ch])] };
     };
     const [cmd, sub] = key.split(' ') as [string, string | undefined];
+    // Old slash-command names → the /admin menus.
+    const takeGame = () => {
+      const g = o.game as string;
+      delete o.game;
+      return g;
+    };
     if (cmd === 'settings') {
       if ('staff_role' in o) {
         o.staff_roles = [...new Set([...getStaffRoles(this.bot.ctx, GUILD), o.staff_role as string])];
         delete o.staff_role;
       }
-      return run('settings', 'edit', o);
+      return run('server', 'edit', o);
     }
     if (cmd === 'season' && sub === 'halloween') {
       const timing = ['wait_min', 'wait_max', 'visit_length', 'delete_after'];
@@ -366,26 +372,34 @@ export class World {
       const calls: { type: string; payload: any }[] = [];
       const t = pickOut(timing);
       const c = pickOut(candy);
-      if (Object.keys(base).length || (!Object.keys(t).length && !Object.keys(c).length)) calls.push(...(await run('season', 'halloween', base)));
-      if (Object.keys(t).length) calls.push(...(await run('season', 'halloween-timing', t)));
-      if (Object.keys(c).length) calls.push(...(await run('season', 'halloween-candy', c)));
+      if (Object.keys(base).length || (!Object.keys(t).length && !Object.keys(c).length)) calls.push(...(await run('halloween', 'halloween', base)));
+      if (Object.keys(t).length) calls.push(...(await run('halloween', 'halloween-timing', t)));
+      if (Object.keys(c).length) calls.push(...(await run('halloween', 'halloween-candy', c)));
       return calls;
     }
-    if (cmd === 'season' && sub === 'snowball') return run('season', 'snowball', { ...addChannel('snowball'), ...o });
+    if (cmd === 'season' && sub === 'snowball') return run('snowball', 'snowball', { ...addChannel('snowball'), ...o });
+    if (cmd === 'season' && sub === 'advent') return run('advent', 'advent', o);
+    if (cmd === 'season' && sub === 'door') return run('advent', 'door', o);
     if (cmd === 'season' && sub === 'export') {
-      const ev = getCurrentOrLatestEvent(this.bot.ctx, GUILD, o.game as Feature);
-      return run('season', 'export', { season: ev?.id });
+      const g = takeGame();
+      const ev = getCurrentOrLatestEvent(this.bot.ctx, GUILD, g as Feature);
+      return run(g, 'export-data', { season: ev?.id });
     }
+    if (cmd === 'season' && sub === 'content') return run(takeGame(), 'content', o);
+    if (cmd === 'season' && sub === 'wipe-items') return run('halloween', 'wipe-items', o);
+    if (cmd === 'season' && sub === 'currency') return run('server', 'currency', o);
     if (cmd === 'game' && sub === 'preview') {
-      const { game, ...rest } = o;
-      return run('season', `preview-${game}`, rest);
+      const g = takeGame();
+      return run(g, `preview-${g}`, o);
     }
-    if (cmd === 'season' || cmd === 'game') return run('season', sub!, o);
+    if (cmd === 'game' && (sub === 'send-visitor-away' || sub === 'fix-champion')) return run('halloween', sub, o);
+    if (cmd === 'game' && sub === 'repost-door') return run('advent', sub, o);
+    if (cmd === 'season' || cmd === 'game') return run(takeGame(), sub!, o); // start, pause, resume, end, announce
     if (cmd === 'adjust') return run('player', sub === 'candy' ? 'candy' : sub!, o);
     if (cmd === 'player') return run('player', sub!, o);
     if (cmd === 'visitor') {
       if (o.visitor === '__placeholders__') o.visitor = 'placeholders';
-      return run('visitor', sub!, o);
+      return run('halloween', sub!, o);
     }
     throw new Error(`unknown staff action ${key}`);
   }

@@ -132,7 +132,7 @@ async function confirm(bot: Bot, i: Button, accepted: boolean, token: string): P
     await i.editReply(typeof result === 'string' ? { content: result, embeds: [], components: [] } : { content: '', embeds: [result], components: [] });
   } catch (err) {
     if (!(err instanceof UserError)) console.error(`confirmed action ${kind} failed`, err);
-    const message = err instanceof UserError ? err.message : 'Something went wrong on our side. Please check `/player` → **History** before retrying.';
+    const message = err instanceof UserError ? err.message : 'Something went wrong on our side. Please check `/admin player` → **History** before retrying.';
     await i.editReply({ content: '', embeds: [embed(COLORS.warn, 'Not saved', message)], components: [] });
   }
 }

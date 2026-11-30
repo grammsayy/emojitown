@@ -36,7 +36,7 @@ import { manageActions, statusEmbed } from './handlers/manage.js';
 import { TEST_MESSAGES } from './handlers/messageTest.js';
 import { visitorActions } from './handlers/visitors.js';
 
-// Staff commands are menus: `/season` shows what is going on and a list of
+// Staff tools are menus: `/admin game halloween` shows what is going on and a list of
 // actions; picking one opens a form with only the fields that action needs.
 // Each action runs the same handler a slash command used to, through an
 // adapter that makes the form's answers look like command options.
@@ -75,7 +75,8 @@ export interface Action {
 }
 
 export interface Panel {
-  name: 'settings' | 'season' | 'visitor' | 'player';
+  /** Used in custom IDs: 'server', 'player', or a game ('halloween', 'snowball', 'advent', 'townle'). */
+  name: string;
   intro: (bot: Bot, guild: Guild, member: GuildMember) => Promise<EmbedBuilder> | EmbedBuilder;
   actions: Action[];
 }
@@ -135,7 +136,8 @@ const run = (key: string): ChatHandler => {
   return h;
 };
 
-export const PANELS: Record<Panel['name'], Panel> = {
+/** The action library. The menus below (PANELS) pick from it. */
+const LIB: Record<'settings' | 'season' | 'visitor' | 'player', Panel> = {
   settings: {
     name: 'settings',
     intro: (bot, guild) => statusEmbed(bot, guild, true),
@@ -151,7 +153,7 @@ export const PANELS: Record<Panel['name'], Panel> = {
           const logs = getChannel(bot.ctx, guild.id, 'logs');
           return [
             { kind: 'text', id: 'timezone', label: 'Timezone', description: 'e.g. Europe/Copenhagen, America/New_York', value: cfg.timezone, required: true, max: 60 },
-            { kind: 'role', id: 'staff_roles', label: 'Event staff roles', description: 'Can use /season (game tools) and /player', multi: true, value: getStaffRoles(bot.ctx, guild.id) },
+            { kind: 'role', id: 'staff_roles', label: 'Event staff roles', description: 'Can use /admin (game tools and member help)', multi: true, value: getStaffRoles(bot.ctx, guild.id) },
             { kind: 'channel', id: 'log_channel', label: 'Log channel', description: 'Private channel for staff logs and alerts', value: logs ? [logs] : [], types: TEXT_CHANNELS },
             { kind: 'text', id: 'support', label: 'Support link', description: 'Where members get help, e.g. #help', value: cfg.supportDestination, max: 200 },
           ];
@@ -689,6 +691,103 @@ export const PANELS: Record<Panel['name'], Panel> = {
   },
 };
 
+// ── The menus: /admin server, /admin game <game>, /admin player ─────
+
+const pick = (panel: Panel, id: string): Action => {
+  const a = panel.actions.find((x) => x.id === id);
+  if (!a) throw new Error(`no action ${panel.name}/${id}`);
+  return a;
+};
+
+/** An action for one game: the game is fixed and the "which game" field is left out. */
+function forGame(a: Action, game: Feature, patch: Partial<Action> = {}): Action {
+  const fields = a.fields;
+  return {
+    ...a,
+    fixed: { ...a.fixed, game },
+    fields: fields ? (bot, guild) => fields(bot, guild).filter((f) => f.id !== 'game' && !(a.id === 'end' && game !== 'halloween' && f.id === 'champion_role')) : undefined,
+    ...patch,
+  };
+}
+
+/** The core actions every game has, in the same order. */
+function lifecycle(game: Feature): Action[] {
+  const name = FEATURE_LABEL[game];
+  return [
+    forGame(pick(LIB.season, 'start'), game, { label: 'Start now', description: `Start ${name} now instead of waiting for its start date` }),
+    forGame(pick(LIB.season, 'pause'), game, { label: 'Pause', description: 'Progress is kept' }),
+    forGame(pick(LIB.season, 'resume'), game, { label: 'Resume', description: 'Picks up where it left off' }),
+    forGame(pick(LIB.season, 'end'), game, { label: 'End', description: 'Posts the results. Asks you to confirm' }),
+    forGame(pick(LIB.season, 'announce'), game, { label: 'Announce', description: 'Post how-to-play instructions. Shows a preview first' }),
+    { ...pick(LIB.season, `preview-${game}`), label: 'Preview messages' },
+  ];
+}
+
+function exportData(game: Feature): Action {
+  const base = pick(LIB.season, 'export');
+  return {
+    ...base,
+    id: 'export-data',
+    label: 'Export data',
+    description: `Download all data for one ${FEATURE_LABEL[game]} season as a file`,
+    fields: (bot, guild) => {
+      const events = listEvents(bot.ctx, guild.id, game).filter((e) => e.state !== 'draft');
+      if (!events.length) throw new UserError(`${FEATURE_LABEL[game]} hasn't been set up yet, so there is nothing to export.`);
+      return [{ kind: 'select', id: 'season', label: 'Which season', required: true, options: events.slice(0, 25).map((e) => ({ label: truncate(e.name, 100), value: e.id })) }];
+    },
+  };
+}
+
+async function gameIntro(bot: Bot, guild: Guild, game: Feature): Promise<EmbedBuilder> {
+  return (await statusEmbed(bot, guild, false, [game])).setTitle(`${GAME_EMOJI[game]} ${FEATURE_LABEL[game]}`);
+}
+
+const GAME_EMOJI: Record<Feature, string> = { halloween: '🎃', snowball: '❄️', advent: '🎄' };
+
+export const PANELS: Record<string, Panel> = {
+  server: {
+    name: 'server',
+    intro: (bot, guild) => statusEmbed(bot, guild, true),
+    actions: [pick(LIB.settings, 'edit'), pick(LIB.season, 'currency')],
+  },
+  halloween: {
+    name: 'halloween',
+    intro: async (bot, guild, member) => {
+      const e = await gameIntro(bot, guild, 'halloween');
+      const v = (await LIB.visitor.intro(bot, guild, member)).toJSON();
+      return e.addFields({ name: v.title ?? 'Visitors', value: v.description ?? '—' });
+    },
+    actions: [
+      pick(LIB.season, 'halloween'),
+      pick(LIB.season, 'halloween-timing'),
+      pick(LIB.season, 'halloween-candy'),
+      ...lifecycle('halloween'),
+      pick(LIB.season, 'send-visitor-away'),
+      pick(LIB.season, 'fix-champion'),
+      ...['add', 'edit', 'remove', 'list', 'class', 'item', 'rewards', 'export', 'import'].map((id) => pick(LIB.visitor, id)),
+      forGame(pick(LIB.season, 'content'), 'halloween', { description: 'Download or upload all visitors, items and texts as a JSON file' }),
+      pick(LIB.season, 'wipe-items'),
+      exportData('halloween'),
+    ],
+  },
+  snowball: {
+    name: 'snowball',
+    intro: (bot, guild) => gameIntro(bot, guild, 'snowball'),
+    actions: [
+      pick(LIB.season, 'snowball'),
+      ...lifecycle('snowball'),
+      forGame(pick(LIB.season, 'content'), 'snowball', { description: 'Download or upload the snowball texts and artwork as a JSON file' }),
+      exportData('snowball'),
+    ],
+  },
+  advent: {
+    name: 'advent',
+    intro: (bot, guild) => gameIntro(bot, guild, 'advent'),
+    actions: [pick(LIB.season, 'advent'), pick(LIB.season, 'door'), pick(LIB.season, 'repost-door'), ...lifecycle('advent'), exportData('advent')],
+  },
+  player: LIB.player,
+};
+
 // ── Showing a menu ───────────────────────────────────────────────────
 
 function levelOf(bot: Bot, member: GuildMember): Level {
@@ -716,16 +815,19 @@ async function panelMessage(bot: Bot, guild: Guild, member: GuildMember, panel: 
   return { embeds: [intro], components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu)] };
 }
 
-/** `/settings`, `/season`, `/visitor`, `/player`: the menu. */
+/** `/admin server`, `/admin game <game>`, `/admin player`: the menu. */
 export async function openPanel(bot: Bot, i: ChatInput) {
-  const panel = PANELS[i.commandName as Panel['name']];
+  const sub = i.options.getSubcommand(false);
+  const key = sub === 'game' ? i.options.getString('game', true) : (sub ?? i.commandName);
+  const panel = PANELS[key];
+  if (!panel) throw new UserError('That menu no longer exists. Run `/admin` again.');
   await reply(i, await panelMessage(bot, i.guild, i.member, panel));
 }
 
 // ── Running an action ────────────────────────────────────────────────
 
 function findAction(panelName: string, actionId: string): { panel: Panel; action: Action } {
-  const panel = PANELS[panelName as Panel['name']];
+  const panel = PANELS[panelName];
   const action = panel?.actions.find((a) => a.id === actionId);
   if (!panel || !action) throw new UserError('That option no longer exists. Run the command again.');
   return { panel, action };
@@ -940,10 +1042,9 @@ async function start(bot: Bot, i: Component, panelName: string, actionId: string
 
 export const panelHandlers: HandlerSet = {
   chat: {
-    settings: openPanel,
-    season: openPanel,
-    visitor: openPanel,
-    player: openPanel,
+    'admin server': openPanel,
+    'admin game': openPanel,
+    'admin player': openPanel,
   },
   components: {
     // Menu pick: `panel|<panel>` with the action as the selected value.

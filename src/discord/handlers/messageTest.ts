@@ -45,7 +45,7 @@ const errorStyle = (text: string): Payload => ({ embeds: [embed(COLORS.warn, und
 
 function eventFor(t: TestCtx, game: Feature): SeasonEvent {
   const ev = getTargetEvent(t.bot.ctx, t.i.guildId, game) ?? getCurrentOrLatestEvent(t.bot.ctx, t.i.guildId, game);
-  if (!ev) throw new UserError(`There is no ${game} season yet, so this message has nothing to show. Run \`/season\` → **${SETUP_ACTION[game]}** first.`);
+  if (!ev) throw new UserError(`There is no ${game} season yet, so this message has nothing to show. Run \`/admin game:${game}\` → **${SETUP_ACTION[game]}** first.`);
   return ev;
 }
 
@@ -165,7 +165,7 @@ function adventDoor(t: TestCtx) {
   const doors = listDoors(t.bot.ctx, t.i.guildId, ev.id);
   const day = t.day ?? doors[0]?.day;
   const door = day ? getDoor(t.bot.ctx, t.i.guildId, ev.id, day) : null;
-  if (!door) throw new UserError(day ? `Door ${day} is empty. Write it with \`/season\` → **Write an Advent door**.` : 'No doors are written yet. Start with `/season` → **Write an Advent door**.');
+  if (!door) throw new UserError(day ? `Door ${day} is empty. Write it with \`/admin game:advent\` → **Write an Advent door**.` : 'No doors are written yet. Start with `/admin game:advent` → **Write an Advent door**.');
   const cfg = getConfig(t.bot.ctx, t.i.guildId);
   return { ev, door, doors, cfg, times: doorTimes(ev, cfg, door.day) };
 }
@@ -211,7 +211,7 @@ function disabled(components: readonly unknown[] | undefined): APIActionRowCompo
   });
 }
 
-/** `/season` → Preview messages: shows any member-facing message with real content. Nothing is saved. */
+/** `/admin game` → Preview messages: shows any member-facing message with real content. Nothing is saved. */
 export async function messageTest(bot: Bot, i: ChatInput) {
   const game = i.options.getString('game', true) as Feature;
   const which = i.options.getString('message', true);

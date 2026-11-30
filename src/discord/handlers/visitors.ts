@@ -156,12 +156,12 @@ async function submitForm(bot: Bot, i: Component, [token]: string[]) {
     if (before.items.length === 1 && before.items[0]!.name !== after.items[0]!.name) changes.push(`**Collectible:** ${before.items[0]!.name} → ${after.items[0]!.name}`);
     if (before.retired) changes.push('**Status:** retired → appearing again');
   }
-  if (visitor.items.length > 1) changes.push(`*${visitor.name} gives ${visitor.items.length} items. Edit them one by one with \`/visitor\` → **Edit an item**.*`);
+  if (visitor.items.length > 1) changes.push(`*${visitor.name} gives ${visitor.items.length} items. Edit them one by one with \`/admin game:halloween\` → **Edit an item**.*`);
   const pack = currentPack(bot.ctx, m.guildId);
   const placeholders = activeVisitors(pack).filter(isPlaceholder).length;
   const tail =
     `\n**Active visitors:** ${activeVisitors(pack).length}` +
-    (placeholders ? ` (${placeholders} are built-in placeholders: remove them with \`/visitor\` → Remove a visitor → type \`placeholders\`)` : '');
+    (placeholders ? ` (${placeholders} are built-in placeholders: remove them with \`/admin game:halloween\` → Remove a visitor → type \`placeholders\`)` : '');
   const preview = halloweenPreview(bot, m.guildId, m.channelId ?? '', m.user.id, visitor.id);
   await reply(m, {
     content: `${changes.length ? `**What changed**\n${changes.join('\n')}` : '**Nothing changed.**'}${tail}\nThis is how it looks to members:`,
@@ -194,8 +194,8 @@ function listView(bot: Bot, guildId: string, page: number) {
   }).join('\n');
   const p = paginate(active, page, 20);
   const lines = p.items.map((v) => `${CLASS_LABEL[visitorClass(v)].split(' ')[0]} **${v.name}**${v.image ? ' 🖼️' : ''}${isPlaceholder(v) ? ' *(placeholder)*' : ''}`);
-  const e = embed(COLORS.halloween, `👻 Visitors (${active.length})`, lines.join('\n') || 'No visitors yet. Add one with `/visitor` → Add a visitor.').addFields(
-    field('Classes (`/visitor` → Visitor classes to change)', summary),
+  const e = embed(COLORS.halloween, `👻 Visitors (${active.length})`, lines.join('\n') || 'No visitors yet. Add one with `/admin game:halloween` → Add a visitor.').addFields(
+    field('Classes (`/admin game:halloween` → Visitor classes to change)', summary),
   );
   return { embeds: [e], components: p.pages > 1 ? [pager(p, (n) => cid('vlist', n))] : [] };
 }
@@ -233,7 +233,7 @@ async function exportItems(bot: Bot, i: ChatInput) {
       '**How to edit:** open the file in Google Sheets (File → Import → Upload) or Excel (Data → From Text/CSV, UTF-8). ' +
       'Change names, rarities, descriptions, picture links or texts. **Don\'t change `item_id` or `visitor_id`.** ' +
       'To add an item or visitor, add a row with `item_id` empty. ' +
-      '**Rewards:** put a role ID in `reward_role_id` and/or a channel ID in `reward_channel_id` (right-click → Copy ID; needs Developer Mode on). Save as CSV (in Excel: **CSV UTF-8**) and upload it with `/visitor` → Import items.',
+      '**Rewards:** put a role ID in `reward_role_id` and/or a channel ID in `reward_channel_id` (right-click → Copy ID; needs Developer Mode on). Save as CSV (in Excel: **CSV UTF-8**) and upload it with `/admin game:halloween` → Import items.',
     files: [new AttachmentBuilder(Buffer.from(csv, 'utf8'), { name: `halloween-items-${filter}.csv` })],
   });
 }
@@ -334,7 +334,7 @@ function findChannel(guild: Guild, query: string): GuildBasedChannel {
   throw new UserError(`No channel "${q}" found. Paste its ID: right-click the channel → Copy Channel ID (turn on Developer Mode in Discord's Advanced settings).`);
 }
 
-/** `/visitor` → Item rewards: an item unlocks a role and/or a personal channel override. */
+/** `/admin game:halloween` → Item rewards: an item unlocks a role and/or a personal channel override. */
 async function itemRewards(bot: Bot, i: ChatInput) {
   const found = findItemLoose(currentPack(bot.ctx, i.guildId), i.options.getString('item', true));
   const what = i.options.getString('what') ?? 'set';
@@ -405,7 +405,7 @@ function visitorPicker(bot: Bot, guildId: string, page: number) {
 /** Step 2: one visitor's items, with a menu to pick the one to edit. */
 function itemPicker(bot: Bot, guildId: string, visitorId: string, backPage: number) {
   const visitor = currentPack(bot.ctx, guildId).visitors.find((v) => v.id === visitorId);
-  if (!visitor) throw new UserError('That visitor no longer exists. Run `/visitor` again.');
+  if (!visitor) throw new UserError('That visitor no longer exists. Run `/admin game:halloween` again.');
   const lines = visitor.items.map((it) => `${CLASS_LABEL[it.rarity]} **${it.name}**${it.image ? ' 🖼️' : ''}\n${truncate(it.description, 120)}`);
   const e = embed(COLORS.halloween, `🎁 ${truncate(visitor.name, 200)}'s items`, lines.join('\n\n') || 'This visitor gives no items.').setFooter({
     text: '🖼️ = has a picture. Pick an item below to edit it.',
@@ -425,7 +425,7 @@ function itemPicker(bot: Bot, guildId: string, visitorId: string, backPage: numb
   };
 }
 
-/** `/visitor` → Edit an item: shows the visitor menu. */
+/** `/admin game:halloween` → Edit an item: shows the visitor menu. */
 async function editItemStart(bot: Bot, i: ChatInput) {
   await reply(i, visitorPicker(bot, i.guildId, 1));
 }
@@ -433,7 +433,7 @@ async function editItemStart(bot: Bot, i: ChatInput) {
 /** Step 3: the item's form, filled in with its current values. */
 function itemModal(bot: Bot, guildId: string, userId: string, itemId: string): ModalBuilder {
   const found = findItem(currentPack(bot.ctx, guildId), itemId);
-  if (!found) throw new UserError('That item no longer exists. Run `/visitor` again.');
+  if (!found) throw new UserError('That item no longer exists. Run `/admin game:halloween` again.');
   const { item, visitor } = found;
   const token = createPending(bot.ctx, guildId, userId, 'item.form', { itemId: item.id });
   const text = (id: string, label: string, value: string | undefined, opts: { required?: boolean; long?: boolean; max: number; description?: string }) => {
@@ -481,7 +481,7 @@ async function itemPickerClick(bot: Bot, i: Component, [action, arg]: string[]) 
   await (i as Button).update(view);
 }
 
-/** `/visitor` → Edit an item, step 2: save the form. */
+/** `/admin game:halloween` → Edit an item, step 2: save the form. */
 async function submitItemForm(bot: Bot, i: Component, [token]: string[]) {
   if (!i.isModalSubmit()) return;
   const m = i as Modal;
