@@ -42,7 +42,9 @@ import {
   type XpSettings,
   type XpSource,
 } from '../../domain/xp.js';
+import { applyImport, parseImport, planImport, type ImportMode, type PlannedImport } from '../../domain/xpImport.js';
 import { localToMs, parseDuration } from '../../util/time.js';
+import { fetchAttachmentText } from './season.js';
 import { askConfirm, reply, type ChatInput, type HandlerSet } from '../interaction.js';
 import type { Action, Panel } from '../panels.js';
 import { alertStaff, fetchTextChannel, memberName, type Bot } from '../runtime.js';
@@ -384,7 +386,78 @@ function xpIntro(bot: Bot, guild: Guild): EmbedBuilder {
 
 const saved = async (bot: Bot, i: ChatInput, title = 'Saved') => reply(i, { embeds: [xpIntro(bot, i.guild).setTitle(`${STAR} ${title}`)] });
 
+/** Matches imported names to members: username, display name or server nickname, ignoring case. */
+function resolveMember(guild: Guild, name: string): string | null {
+  const n = name.toLowerCase().replace(/#0$/, '');
+  for (const m of guild.members.cache.values()) {
+    const names = [m.user?.username, (m.user as { globalName?: string | null })?.globalName, m.displayName, (m as { nickname?: string | null }).nickname];
+    if (names.some((x) => x && x.toLowerCase() === n)) return m.id;
+  }
+  return null;
+}
+
+const IMPORT_HELP = [
+  '**From Arcane:** open your server\'s Arcane leaderboard (the link from `/leaderboard`, like arcane.bot/lb/<server>), scroll until everyone you want is loaded, select the list, copy it into a .txt file and upload it here.',
+  'Also works: a CSV or text file with one member per line (`@name, level, xp` or `user ID, level, xp`), or JSON from a converter (`{ "levels": [{ "userId", "level", "xp" }] }`).',
+].join('\n');
+
+async function importXp(bot: Bot, i: ChatInput): Promise<void> {
+  const file = i.options.getAttachment('file') as { url: string; name?: string } | null;
+  const pasted = i.options.getString('text');
+  if (!file && !pasted) throw new UserError(`Upload a file or paste the list.\n${IMPORT_HELP}`);
+  const rows = parseImport(file ? await fetchAttachmentText(file.url) : pasted!);
+  await i.guild.members.fetch().catch(() => undefined);
+  const unknown: string[] = [];
+  const known = rows.flatMap((r) => {
+    const userId = r.userId ?? (r.name ? resolveMember(i.guild, r.name) : null);
+    if (!userId) {
+      unknown.push(r.name ?? '?');
+      return [];
+    }
+    return [{ userId, level: r.level, xp: r.xp }];
+  });
+  const mode = (i.options.getString('mode') ?? 'level') as ImportMode;
+  const plan = planImport(bot.ctx, i.guildId, known, mode);
+  const changes = plan.filter((p) => p.target > p.current);
+  if (!changes.length) {
+    throw new UserError(`Read ${rows.length} member${rows.length === 1 ? '' : 's'}, but nobody would go up${unknown.length ? ` (${unknown.length} names didn't match a member)` : ''}. Everyone already has at least that much XP.`);
+  }
+  const rounded = rows.some((r) => r.rounded);
+  const sample = changes
+    .slice(0, 10)
+    .map((p) => `${memberName(bot, i.guildId, p.userId)}: level ${p.levelFrom} → **${p.levelTo}** (${n(p.current)} → ${n(p.target)} XP)`)
+    .join('\n');
+  const e = embed(COLORS.staff, `Import XP for ${changes.length} member${changes.length === 1 ? '' : 's'}?`, sample + (changes.length > 10 ? `\n…and ${changes.length - 10} more` : '')).addFields(
+    field('How', mode === 'level' ? 'Everyone keeps the **level** they had: they get the XP our levels need for it.' : `Everyone gets the **XP** from the file; levels follow our level settings.${rounded ? ' Some XP was shortened (like 232.7K), so it is rounded.' : ''}`),
+    field('Safe to repeat', 'Nobody loses XP: members who already have more stay as they are. Level roles follow automatically.'),
+  );
+  if (unknown.length) e.addFields(field(`Not matched (${unknown.length})`, truncate(`${unknown.slice(0, 40).join(', ')}\nThese names aren't members here (or have changed). Use user IDs for them.`, 1024)));
+  await askConfirm(bot, i, 'xp.import', { plan: changes, label: file?.name ? `Import: ${file.name}` : 'Import' }, e);
+}
+
 const ACTIONS: Action[] = [
+  {
+    id: 'import',
+    label: 'Import XP (e.g. from Arcane)',
+    description: 'Bring over levels or XP from another bot. Shows a preview first',
+    emoji: '📥',
+    level: 'admin',
+    fields: () => [
+      { kind: 'file', id: 'file', label: 'File (.txt, .csv or .json)', description: 'Arcane: copy your leaderboard page into a .txt file' },
+      { kind: 'text', id: 'text', label: 'Or paste the list here', description: 'For short lists. One member per line, or the copied leaderboard', long: true, max: 4000 },
+      {
+        kind: 'select',
+        id: 'mode',
+        label: 'What to keep',
+        required: true,
+        options: [
+          { label: 'Their level (recommended)', value: 'level', description: 'Same level as before, with our XP for it', default: true },
+          { label: 'Their XP', value: 'xp', description: 'Same XP; the level follows our level settings' },
+        ] as never,
+      },
+    ],
+    run: importXp,
+  },
   {
     id: 'activity',
     label: 'XP per activity',
@@ -704,6 +777,13 @@ export const xpHandlers: HandlerSet = {
     },
   },
   confirms: {
+    'xp.import': {
+      level: 'admin',
+      run: async (bot, i, p: { plan: PlannedImport[]; label: string }) => {
+        const changed = applyImport(bot.ctx, i.guildId, p.plan, i.user.id, p.label);
+        return `📥 Imported: ${changed} member${changed === 1 ? '' : 's'} went up. Level roles are updated over the next minute.`;
+      },
+    },
     'xp.adjust': {
       level: 'admin',
       run: async (bot, i, p: { userId: string; amount: number; reason: string }) => {

@@ -12,7 +12,7 @@ import { getSettings as townleSettings } from './townle/settings.js';
 
 export const EARN_SOURCES = ['message', 'voice', 'reaction', 'super_reaction', 'gif'] as const;
 export type EarnSource = (typeof EARN_SOURCES)[number];
-export type XpSource = EarnSource | 'game' | 'manual' | 'migration';
+export type XpSource = EarnSource | 'game' | 'manual' | 'migration' | 'import';
 export const SOURCE_LABEL: Record<XpSource, string> = {
   message: 'Messages',
   voice: 'Voice',
@@ -22,6 +22,7 @@ export const SOURCE_LABEL: Record<XpSource, string> = {
   game: 'Game wins',
   manual: 'Given by staff',
   migration: 'Carried over from candy',
+  import: 'Imported from another bot',
 };
 
 export interface SourceSettings {
@@ -490,8 +491,9 @@ export function awardXp(ctx: Ctx, input: AwardInput): AwardResult {
     const level = progressFor(s, before).level;
     const none = (blocked: boolean): AwardResult => ({ amount: 0, multiplier: 1, blocked, levelBefore: level, levelAfter: level });
     if (input.ref && ctx.db.prepare('SELECT 1 FROM xp_events WHERE guild_id = ? AND ref = ?').get(guildId, input.ref)) return none(false);
-    if (isBlacklisted(ctx, guildId, roles) && input.source !== 'migration') return none(true);
-    const exact = input.source === 'manual' || input.source === 'migration';
+    const carried = input.source === 'migration' || input.source === 'import';
+    if (isBlacklisted(ctx, guildId, roles) && !carried) return none(true);
+    const exact = input.source === 'manual' || carried;
     let base = input.base;
     if (input.source === 'game') base = Math.round(base * s.gameMultiplier);
     const mult = exact ? 1 : multiplierFor(ctx, guildId, userId, input.source, input.channelId ?? null, roles).total;

@@ -150,6 +150,11 @@ Two features have their own staff commands, so it's always clear what a setting 
 - **Leaderboards:** all time, this week, this month, voice, game wins, reactions, GIFs and most improved. Each
   shows how many places members moved. Weeks start on a chosen weekday (server timezone). Members can hide
   themselves, and staff can leave roles off.
+- **Importing from another bot (e.g. Arcane):** use `/xp admin` → **Import XP**. Upload a .txt of your Arcane
+  leaderboard page (open it, scroll until everyone is loaded, select all, copy, paste into a text file), a CSV
+  (`name or user ID, level, xp`) or JSON. Members keep their **level** (recommended, because Arcane shows rounded
+  XP like 232.7K and counts levels differently) or their **XP**. Names are matched to members, and you see a
+  preview listing any names that didn't match. Nobody ever loses XP, so repeating an import is safe.
 - **Rank cards:** images in a light or dark theme (each member picks), with an accent colour, background, logo and
   font set by staff. The fonts ship with the bot in `assets/fonts`.
 
