@@ -76,6 +76,10 @@ describe('XP import: applying', () => {
     expect(applyImport(w.ctx, GUILD, planImport(w.ctx, GUILD, [{ userId: 'alice', level: 5, xp: null }], 'level'), 'owner', 'again')).toBe(0);
     applyImport(w.ctx, GUILD, planImport(w.ctx, GUILD, [{ userId: 'carol', level: 50, xp: 1234 }], 'xp'), 'owner', 'xp mode');
     expect(totalXp(w.ctx, GUILD, 'carol')).toBe(1234);
+    // Level 0 members keep their few XP; progress inside a level is kept where it fits.
+    applyImport(w.ctx, GUILD, planImport(w.ctx, GUILD, [{ userId: 'mod', level: 0, xp: 72 }, { userId: 'owner', level: 1, xp: 180 }], 'level'), 'owner', 'small');
+    expect(totalXp(w.ctx, GUILD, 'mod')).toBe(72);
+    expect(totalXp(w.ctx, GUILD, 'owner')).toBe(180);
   });
 
   it('imports through /xp admin: matches names to members, previews, then applies on confirm', async () => {

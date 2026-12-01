@@ -132,8 +132,8 @@ export interface PlannedImport {
 }
 
 /**
- * What an import would do. 'level' gives each member the XP our level curve
- * needs for their imported level (they keep the same level). 'xp' uses the
+ * What an import would do. 'level' keeps each member's imported level: their
+ * XP is moved into that level's range on our curve. 'xp' uses the
  * imported XP as it is (levels follow our curve). Rows without what the mode
  * needs fall back to the other value.
  */
@@ -141,7 +141,9 @@ export function planImport(ctx: Ctx, guildId: string, rows: { userId: string; le
   const s = getXpSettings(ctx, guildId);
   const best = new Map<string, number>();
   for (const r of rows) {
-    const target = mode === 'level' ? (r.level !== null ? xpForLevel(s, r.level) : r.xp) : (r.xp ?? (r.level !== null ? xpForLevel(s, r.level) : null));
+    // Keeping the level: their XP, moved into that level's range on our curve (so progress inside the level is kept where it fits).
+    const inLevel = (level: number) => Math.min(Math.max(r.xp ?? 0, xpForLevel(s, level)), xpForLevel(s, level + 1) - 1);
+    const target = mode === 'level' ? (r.level !== null ? inLevel(r.level) : r.xp) : (r.xp ?? (r.level !== null ? xpForLevel(s, r.level) : null));
     if (target === null || target < 0) continue;
     best.set(r.userId, Math.max(best.get(r.userId) ?? 0, Math.round(target)));
   }
