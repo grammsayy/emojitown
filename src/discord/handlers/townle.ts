@@ -522,9 +522,23 @@ export const townlePanel: Panel = {
       description: 'Load puzzles, dictionaries and the blocklist, and check them',
       emoji: '📥',
       level: 'moderator',
-      fields: () => [{ kind: 'file', id: 'file', label: 'Content file (optional)', description: 'A .json file. Leave empty to load content/townle from the bot\'s files' }],
+      fields: () => [
+        {
+          kind: 'select',
+          id: 'source',
+          label: 'Load puzzles from',
+          required: true,
+          options: [
+            { label: 'The puzzles that come with the bot', value: 'builtin', description: 'Nothing to upload: just press Submit', default: true },
+            { label: 'A file I upload below', value: 'file', description: 'A .json content file' },
+          ] as never,
+        },
+        { kind: 'file', id: 'file', label: 'Content file (only if you picked "A file")', description: 'Some Discord apps hide this box; use the desktop app or browser to upload' },
+      ],
       run: async (bot, i) => {
-        const file = i.options.getAttachment('file') as { url: string; name?: string } | null;
+        const wantsFile = i.options.getString('source') === 'file';
+        const file = wantsFile ? (i.options.getAttachment('file') as { url: string; name?: string } | null) : null;
+        if (wantsFile && !file) throw new UserError('You picked "A file I upload" but no file came through. Attach a .json file (on the desktop app or in a browser), or pick "The puzzles that come with the bot".');
         const bundle = file ? parseContentFile(await fetchAttachmentText(file.url)) : loadContentDir();
         const report = importContent(bot.ctx, i.guildId, bundle, i.user.id);
         fillSchedule(bot.ctx, i.guildId);
