@@ -1,0 +1,1085 @@
+[
+  {
+    "id": "evd-0013",
+    "category": "everyday",
+    "answer": "Snowman",
+    "aliases": [],
+    "clues": [
+      "🧣",
+      "🪨",
+      "🥕",
+      "🎩",
+      "❄️",
+      "⛄"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0014",
+    "category": "everyday",
+    "answer": "Rainbow",
+    "aliases": [],
+    "clues": [
+      "🎨",
+      "🍀",
+      "🔴🟠🟡",
+      "🟢🔵🟣",
+      "☀️🌧️",
+      "🌈"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0015",
+    "category": "everyday",
+    "answer": "Dentist",
+    "aliases": [],
+    "clues": [
+      "🍬",
+      "😬",
+      "🪥",
+      "🪑",
+      "🦷",
+      "🧑‍⚕️🦷"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0016",
+    "category": "everyday",
+    "answer": "Pilot",
+    "aliases": [],
+    "clues": [
+      "🧳",
+      "🧢",
+      "🛫",
+      "☁️",
+      "🛬",
+      "🧑‍✈️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0017",
+    "category": "everyday",
+    "answer": "Chef",
+    "aliases": [
+      "cook"
+    ],
+    "clues": [
+      "🧂",
+      "🔪",
+      "🥘",
+      "🍳",
+      "🎩",
+      "🧑‍🍳"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0018",
+    "category": "everyday",
+    "answer": "Farmer",
+    "aliases": [],
+    "clues": [
+      "🌅",
+      "🐄",
+      "🌾",
+      "🚜",
+      "🐓",
+      "🧑‍🌾"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0019",
+    "category": "everyday",
+    "answer": "Doctor",
+    "aliases": [],
+    "clues": [
+      "📋",
+      "🤒",
+      "💊",
+      "🏥",
+      "🩺",
+      "🧑‍⚕️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0020",
+    "category": "everyday",
+    "answer": "Police officer",
+    "aliases": [
+      "police",
+      "cop",
+      "policeman",
+      "policewoman"
+    ],
+    "clues": [
+      "🍩",
+      "🚦",
+      "📢",
+      "🚨",
+      "🚓",
+      "👮"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0021",
+    "category": "everyday",
+    "answer": "Giraffe",
+    "aliases": [],
+    "clues": [
+      "🌍",
+      "🌳",
+      "🍃",
+      "📏",
+      "🟨🟫",
+      "🦒"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0022",
+    "category": "everyday",
+    "answer": "Kangaroo",
+    "aliases": [],
+    "clues": [
+      "🥊",
+      "👶",
+      "👜",
+      "🇦🇺",
+      "⬆️⬆️",
+      "🦘"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0023",
+    "category": "everyday",
+    "answer": "Dolphin",
+    "aliases": [],
+    "clues": [
+      "🧠",
+      "🎵",
+      "🌊",
+      "🐟",
+      "🐳",
+      "🐬"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0024",
+    "category": "everyday",
+    "answer": "Shark",
+    "aliases": [],
+    "clues": [
+      "🎵",
+      "🏄",
+      "😬",
+      "🌊",
+      "🐟",
+      "🦈"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0025",
+    "category": "everyday",
+    "answer": "Turtle",
+    "aliases": [
+      "tortoise"
+    ],
+    "clues": [
+      "🏠",
+      "🐌",
+      "🏁",
+      "🌊",
+      "🥚",
+      "🐢"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0026",
+    "category": "everyday",
+    "answer": "Owl",
+    "aliases": [],
+    "clues": [
+      "🌙",
+      "🔄",
+      "📚",
+      "🌲",
+      "👀",
+      "🦉"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0027",
+    "category": "everyday",
+    "answer": "Frog",
+    "aliases": [],
+    "clues": [
+      "👑",
+      "💋",
+      "🪷",
+      "🦟",
+      "💚",
+      "🐸"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0028",
+    "category": "everyday",
+    "answer": "Lion",
+    "aliases": [],
+    "clues": [
+      "👑",
+      "☀️",
+      "🦓",
+      "🌍",
+      "🐈",
+      "🦁"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0029",
+    "category": "everyday",
+    "answer": "Tiger",
+    "aliases": [],
+    "clues": [
+      "🧡",
+      "⚫",
+      "🌿",
+      "🇮🇳",
+      "🐈",
+      "🐯"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0030",
+    "category": "everyday",
+    "answer": "Monkey",
+    "aliases": [],
+    "clues": [
+      "🌳",
+      "🙊",
+      "🙉",
+      "🍌",
+      "🙈",
+      "🐒"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0031",
+    "category": "everyday",
+    "answer": "Rabbit",
+    "aliases": [
+      "bunny"
+    ],
+    "clues": [
+      "🥕",
+      "🎩",
+      "🕳️",
+      "🥚",
+      "👂",
+      "🐰"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0032",
+    "category": "everyday",
+    "answer": "Whale",
+    "aliases": [],
+    "clues": [
+      "🎵",
+      "🌊",
+      "💦",
+      "🔵",
+      "🚢",
+      "🐋"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0033",
+    "category": "everyday",
+    "answer": "Cat",
+    "aliases": [
+      "kitten",
+      "kitty"
+    ],
+    "clues": [
+      "🧶",
+      "🐟",
+      "🥛",
+      "🐭",
+      "😼",
+      "🐈"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0034",
+    "category": "everyday",
+    "answer": "Dog",
+    "aliases": [
+      "puppy"
+    ],
+    "clues": [
+      "🏠",
+      "🎾",
+      "🦴",
+      "🐾",
+      "🐶",
+      "🐕"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0035",
+    "category": "everyday",
+    "answer": "Chicken",
+    "aliases": [
+      "hen"
+    ],
+    "clues": [
+      "🥚",
+      "🌅",
+      "🧺",
+      "🌾",
+      "🐣",
+      "🐔"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0036",
+    "category": "everyday",
+    "answer": "Apple",
+    "aliases": [],
+    "clues": [
+      "🌳",
+      "🧑‍🏫",
+      "🥧",
+      "🐛",
+      "🍏",
+      "🍎"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0037",
+    "category": "everyday",
+    "answer": "Bread",
+    "aliases": [],
+    "clues": [
+      "🌾",
+      "🧈",
+      "🥪",
+      "🔥",
+      "🧑‍🍳",
+      "🍞"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0038",
+    "category": "everyday",
+    "answer": "Burger",
+    "aliases": [
+      "hamburger",
+      "cheeseburger"
+    ],
+    "clues": [
+      "🐄",
+      "🔥",
+      "🧀",
+      "🥬",
+      "🍟",
+      "🍔"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0039",
+    "category": "everyday",
+    "answer": "Cake",
+    "aliases": [],
+    "clues": [
+      "🥚",
+      "🎉",
+      "🕯️",
+      "🎈",
+      "🍰",
+      "🎂"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0040",
+    "category": "everyday",
+    "answer": "Carrot",
+    "aliases": [],
+    "clues": [
+      "🟠",
+      "🐰",
+      "⛄",
+      "🥗",
+      "🌱",
+      "🥕"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0041",
+    "category": "everyday",
+    "answer": "Cheese",
+    "aliases": [],
+    "clues": [
+      "🐄",
+      "🇫🇷",
+      "📸",
+      "🕳️",
+      "🐭",
+      "🧀"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0042",
+    "category": "everyday",
+    "answer": "Cookie",
+    "aliases": [
+      "cookies"
+    ],
+    "clues": [
+      "🥛",
+      "🎅",
+      "🫙",
+      "🍫",
+      "🥠",
+      "🍪"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0043",
+    "category": "everyday",
+    "answer": "Doughnut",
+    "aliases": [
+      "donut"
+    ],
+    "clues": [
+      "🕳️",
+      "☕",
+      "💗",
+      "👮",
+      "🍬",
+      "🍩"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0044",
+    "category": "everyday",
+    "answer": "Guitar",
+    "aliases": [],
+    "clues": [
+      "🎶",
+      "🎤",
+      "🎼",
+      "🪕",
+      "🤘",
+      "🎸"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0045",
+    "category": "everyday",
+    "answer": "Pancake",
+    "aliases": [
+      "pancakes"
+    ],
+    "clues": [
+      "🌅",
+      "🍯",
+      "🧈",
+      "🔄",
+      "🍳",
+      "🥞"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0046",
+    "category": "everyday",
+    "answer": "Popcorn",
+    "aliases": [],
+    "clues": [
+      "🎬",
+      "🧈",
+      "💥",
+      "🌽",
+      "🎥",
+      "🍿"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0047",
+    "category": "everyday",
+    "answer": "Robot",
+    "aliases": [],
+    "clues": [
+      "🔋",
+      "⚙️",
+      "💻",
+      "🔩",
+      "🦾",
+      "🤖"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0048",
+    "category": "everyday",
+    "answer": "Spaghetti",
+    "aliases": [
+      "pasta"
+    ],
+    "clues": [
+      "🧶",
+      "🇮🇹",
+      "🍅",
+      "🧀",
+      "🍴",
+      "🍝"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0049",
+    "category": "everyday",
+    "answer": "Strawberry",
+    "aliases": [],
+    "clues": [
+      "🔴",
+      "🎾",
+      "🍰",
+      "🥛",
+      "🫐",
+      "🍓"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0050",
+    "category": "everyday",
+    "answer": "Sunflower",
+    "aliases": [],
+    "clues": [
+      "☀️",
+      "🌱",
+      "🟡",
+      "🐦",
+      "🌼",
+      "🌻"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0051",
+    "category": "everyday",
+    "answer": "Taco",
+    "aliases": [
+      "tacos"
+    ],
+    "clues": [
+      "🇲🇽",
+      "🌶️",
+      "🧀",
+      "🥩",
+      "📅",
+      "🌮"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0052",
+    "category": "everyday",
+    "answer": "Toothbrush",
+    "aliases": [],
+    "clues": [
+      "🌙",
+      "🫧",
+      "😁",
+      "🦷",
+      "🧴",
+      "🪥"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0053",
+    "category": "everyday",
+    "answer": "Train",
+    "aliases": [],
+    "clues": [
+      "🎫",
+      "🛤️",
+      "🚉",
+      "💨",
+      "🚃",
+      "🚂"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0054",
+    "category": "everyday",
+    "answer": "Watermelon",
+    "aliases": [],
+    "clues": [
+      "☀️",
+      "🟢",
+      "🔴",
+      "⚫",
+      "🏖️",
+      "🍉"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0055",
+    "category": "everyday",
+    "answer": "Mail carrier",
+    "aliases": [
+      "postman",
+      "mailman",
+      "postal worker",
+      "mail man"
+    ],
+    "clues": [
+      "🐕",
+      "🏠",
+      "📦",
+      "✉️",
+      "📮",
+      "📬"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0056",
+    "category": "everyday",
+    "answer": "Volcano",
+    "aliases": [],
+    "clues": [
+      "🏝️",
+      "🔥",
+      "🏔️",
+      "💥",
+      "🌡️",
+      "🌋"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0057",
+    "category": "everyday",
+    "answer": "Castle",
+    "aliases": [],
+    "clues": [
+      "👑",
+      "🐉",
+      "🛡️",
+      "🧱",
+      "🏯",
+      "🏰"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0058",
+    "category": "everyday",
+    "answer": "Moon",
+    "aliases": [],
+    "clues": [
+      "🧀",
+      "🐺",
+      "🌊",
+      "🚀",
+      "⭐",
+      "🌙"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0059",
+    "category": "everyday",
+    "answer": "Pirate",
+    "aliases": [],
+    "clues": [
+      "🦜",
+      "🗺️",
+      "💰",
+      "⚓",
+      "🚢",
+      "🏴‍☠️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0060",
+    "category": "everyday",
+    "answer": "Hospital",
+    "aliases": [],
+    "clues": [
+      "🛏️",
+      "🚑",
+      "💉",
+      "🩺",
+      "🧑‍⚕️",
+      "🏥"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0061",
+    "category": "everyday",
+    "answer": "Library",
+    "aliases": [],
+    "clues": [
+      "🤫",
+      "🪪",
+      "🪑",
+      "📖",
+      "🏛️",
+      "📚"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0062",
+    "category": "everyday",
+    "answer": "Camera",
+    "aliases": [],
+    "clues": [
+      "🧀",
+      "💡",
+      "🖼️",
+      "🎞️",
+      "📸",
+      "📷"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0063",
+    "category": "everyday",
+    "answer": "Clock",
+    "aliases": [],
+    "clues": [
+      "🐭",
+      "🔔",
+      "⏳",
+      "🕛",
+      "⏰",
+      "🕰️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0064",
+    "category": "everyday",
+    "answer": "Candle",
+    "aliases": [],
+    "clues": [
+      "🎂",
+      "🔥",
+      "🐝",
+      "🌑",
+      "💡",
+      "🕯️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0065",
+    "category": "everyday",
+    "answer": "Balloon",
+    "aliases": [],
+    "clues": [
+      "🎉",
+      "📌",
+      "💨",
+      "🎂",
+      "🆙",
+      "🎈"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0066",
+    "category": "everyday",
+    "answer": "Dinosaur",
+    "aliases": [
+      "dino"
+    ],
+    "clues": [
+      "🥚",
+      "🦴",
+      "☄️",
+      "🏞️",
+      "🦕",
+      "🦖"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0067",
+    "category": "everyday",
+    "answer": "Butterfly",
+    "aliases": [],
+    "clues": [
+      "🥚",
+      "🐛",
+      "🌸",
+      "🌈",
+      "🌼",
+      "🦋"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0068",
+    "category": "everyday",
+    "answer": "Bee",
+    "aliases": [],
+    "clues": [
+      "👑",
+      "🌼",
+      "🍯",
+      "🐻",
+      "🏡",
+      "🐝"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0069",
+    "category": "everyday",
+    "answer": "Unicorn",
+    "aliases": [],
+    "clues": [
+      "🌈",
+      "✨",
+      "🏰",
+      "🐴",
+      "🔺",
+      "🦄"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0070",
+    "category": "everyday",
+    "answer": "Tent",
+    "aliases": [],
+    "clues": [
+      "🌲",
+      "🔥",
+      "🌌",
+      "🎒",
+      "🏕️",
+      "⛺"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0071",
+    "category": "everyday",
+    "answer": "Mermaid",
+    "aliases": [],
+    "clues": [
+      "🐚",
+      "🎵",
+      "🌊",
+      "👑",
+      "🐠",
+      "🧜‍♀️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0072",
+    "category": "everyday",
+    "answer": "Wizard",
+    "aliases": [],
+    "clues": [
+      "📜",
+      "🔮",
+      "🌟",
+      "🪄",
+      "🦉",
+      "🧙"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0073",
+    "category": "everyday",
+    "answer": "Ghost",
+    "aliases": [],
+    "clues": [
+      "🏚️",
+      "🌙",
+      "⛓️",
+      "😱",
+      "🛏️",
+      "👻"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0074",
+    "category": "everyday",
+    "answer": "Superhero",
+    "aliases": [
+      "hero"
+    ],
+    "clues": [
+      "🏙️",
+      "💪",
+      "🎭",
+      "🧥",
+      "🦹",
+      "🦸"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0075",
+    "category": "everyday",
+    "answer": "Soccer",
+    "aliases": [
+      "football",
+      "soccer ball"
+    ],
+    "clues": [
+      "🥅",
+      "👟",
+      "🏟️",
+      "🧤",
+      "🏆",
+      "⚽"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0076",
+    "category": "everyday",
+    "answer": "Basketball",
+    "aliases": [],
+    "clues": [
+      "🏟️",
+      "👟",
+      "🧺",
+      "🏆",
+      "⛹️",
+      "🏀"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "evd-0077",
+    "category": "everyday",
+    "answer": "Skateboard",
+    "aliases": [],
+    "clues": [
+      "🛞",
+      "🧢",
+      "🤕",
+      "🌀",
+      "🏂",
+      "🛹"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  }
+]

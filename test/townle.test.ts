@@ -344,7 +344,7 @@ describe('Townle: content import', () => {
     const w = new World('2026-12-01T09:00:00Z');
     const calls = await w.action('owner', 'townle', 'import', {});
     const out = text(calls);
-    expect(out).toContain('**24** added');
+    expect(out).toContain('**127** added');
     expect(out).toContain('**0** rejected');
     expect(out).toContain('The character dictionary has 0 entries');
   });

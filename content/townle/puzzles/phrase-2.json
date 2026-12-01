@@ -1,0 +1,640 @@
+[
+  {
+    "id": "phr-0013",
+    "category": "phrase",
+    "answer": "Break a leg",
+    "aliases": [],
+    "clues": [
+      "🎭",
+      "🍀",
+      "🎤",
+      "👏",
+      "🦵",
+      "🦵💥"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0014",
+    "category": "phrase",
+    "answer": "Easy as pie",
+    "aliases": [],
+    "clues": [
+      "👌",
+      "😌",
+      "✅",
+      "🍰",
+      "🥧",
+      "😎🥧"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0015",
+    "category": "phrase",
+    "answer": "Head in the clouds",
+    "aliases": [],
+    "clues": [
+      "💭",
+      "😴",
+      "🌤️",
+      "☁️",
+      "👤",
+      "👤☁️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0016",
+    "category": "phrase",
+    "answer": "Hold your horses",
+    "aliases": [],
+    "clues": [
+      "⏸️",
+      "✋",
+      "⏳",
+      "🏇",
+      "🐎",
+      "✋🐎"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0017",
+    "category": "phrase",
+    "answer": "In hot water",
+    "aliases": [],
+    "clues": [
+      "😬",
+      "🚨",
+      "🛁",
+      "♨️",
+      "🔥",
+      "🔥💧"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0018",
+    "category": "phrase",
+    "answer": "On cloud nine",
+    "aliases": [],
+    "clues": [
+      "😍",
+      "🥳",
+      "🌤️",
+      "☁️",
+      "9️⃣",
+      "☁️9️⃣"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0019",
+    "category": "phrase",
+    "answer": "Over the moon",
+    "aliases": [],
+    "clues": [
+      "🤩",
+      "🥳",
+      "🐄",
+      "🚀",
+      "🌕",
+      "⬆️🌕"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0020",
+    "category": "phrase",
+    "answer": "When pigs fly",
+    "aliases": [],
+    "clues": [
+      "🙄",
+      "🤷",
+      "🚫",
+      "✈️",
+      "🐷",
+      "🐷🕊️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0021",
+    "category": "phrase",
+    "answer": "Elephant in the room",
+    "aliases": [],
+    "clues": [
+      "🤫",
+      "😶",
+      "👀",
+      "🛋️",
+      "🐘",
+      "🐘🏠"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0022",
+    "category": "phrase",
+    "answer": "Fish out of water",
+    "aliases": [],
+    "clues": [
+      "😕",
+      "🙃",
+      "🏜️",
+      "💧",
+      "🐟",
+      "🐟🏜️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0023",
+    "category": "phrase",
+    "answer": "Barking up the wrong tree",
+    "aliases": [],
+    "clues": [
+      "🤔",
+      "❌",
+      "🌲",
+      "🐿️",
+      "🐕",
+      "🐕🌳"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0024",
+    "category": "phrase",
+    "answer": "Call it a day",
+    "aliases": [],
+    "clues": [
+      "😮‍💨",
+      "🛑",
+      "🌇",
+      "📞",
+      "📅",
+      "📞📅"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0025",
+    "category": "phrase",
+    "answer": "Cost an arm and a leg",
+    "aliases": [],
+    "clues": [
+      "😱",
+      "🛍️",
+      "💸",
+      "💪",
+      "🦵",
+      "💪🦵💸"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0026",
+    "category": "phrase",
+    "answer": "Cry over spilt milk",
+    "aliases": [
+      "cry over spilled milk",
+      "crying over spilt milk"
+    ],
+    "clues": [
+      "🙅",
+      "😭",
+      "🫗",
+      "🥛",
+      "💧",
+      "😭🥛"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0027",
+    "category": "phrase",
+    "answer": "Cut corners",
+    "aliases": [],
+    "clues": [
+      "⏱️",
+      "😬",
+      "✂️",
+      "📐",
+      "🟥",
+      "✂️📐"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0028",
+    "category": "phrase",
+    "answer": "Jump on the bandwagon",
+    "aliases": [],
+    "clues": [
+      "👥",
+      "📈",
+      "🎺",
+      "🦘",
+      "🚃",
+      "🦘🚃"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0029",
+    "category": "phrase",
+    "answer": "Let sleeping dogs lie",
+    "aliases": [],
+    "clues": [
+      "🤫",
+      "🙅",
+      "🛏️",
+      "😴",
+      "🐕",
+      "😴🐕"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0030",
+    "category": "phrase",
+    "answer": "Miss the boat",
+    "aliases": [],
+    "clues": [
+      "⏰",
+      "😩",
+      "🏃",
+      "⚓",
+      "🛳️",
+      "❌🛳️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0031",
+    "category": "phrase",
+    "answer": "No pain no gain",
+    "aliases": [],
+    "clues": [
+      "🏋️",
+      "😤",
+      "💦",
+      "🤕",
+      "💪",
+      "🤕➡️💪"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0032",
+    "category": "phrase",
+    "answer": "Sleep on it",
+    "aliases": [],
+    "clues": [
+      "🤔",
+      "🌙",
+      "🛌",
+      "😴",
+      "💤",
+      "😴🛏️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0033",
+    "category": "phrase",
+    "answer": "Speak of the devil",
+    "aliases": [],
+    "clues": [
+      "👀",
+      "🚪",
+      "👋",
+      "🗣️",
+      "😈",
+      "🗣️😈"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0034",
+    "category": "phrase",
+    "answer": "Steal the show",
+    "aliases": [],
+    "clues": [
+      "🎤",
+      "🎭",
+      "⭐",
+      "🦹",
+      "📺",
+      "🦹🎭"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0035",
+    "category": "phrase",
+    "answer": "The ball is in your court",
+    "aliases": [
+      "ball is in your court"
+    ],
+    "clues": [
+      "🤷",
+      "⏳",
+      "🎾",
+      "🏀",
+      "👉",
+      "🏀👉🏟️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0036",
+    "category": "phrase",
+    "answer": "The early bird catches the worm",
+    "aliases": [
+      "early bird catches the worm",
+      "the early bird gets the worm"
+    ],
+    "clues": [
+      "⏰",
+      "🌅",
+      "🏃",
+      "🐛",
+      "🐦",
+      "🐦🐛"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0037",
+    "category": "phrase",
+    "answer": "The last straw",
+    "aliases": [
+      "last straw"
+    ],
+    "clues": [
+      "😤",
+      "🐫",
+      "📦",
+      "🔚",
+      "🥤",
+      "🔚🥤"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0038",
+    "category": "phrase",
+    "answer": "Up in the air",
+    "aliases": [],
+    "clues": [
+      "🤷",
+      "❓",
+      "📅",
+      "🎈",
+      "☁️",
+      "⬆️☁️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0039",
+    "category": "phrase",
+    "answer": "Walk on eggshells",
+    "aliases": [
+      "walking on eggshells"
+    ],
+    "clues": [
+      "😬",
+      "🤫",
+      "🦶",
+      "🚶",
+      "🥚",
+      "🚶🥚"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0040",
+    "category": "phrase",
+    "answer": "You can't judge a book by its cover",
+    "aliases": [
+      "don't judge a book by its cover",
+      "dont judge a book by its cover"
+    ],
+    "clues": [
+      "👀",
+      "🤔",
+      "🚫",
+      "⚖️",
+      "📕",
+      "📕🙈"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0041",
+    "category": "phrase",
+    "answer": "Apple of my eye",
+    "aliases": [
+      "the apple of my eye"
+    ],
+    "clues": [
+      "😍",
+      "💖",
+      "👶",
+      "👁️",
+      "🍎",
+      "🍎👁️"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0042",
+    "category": "phrase",
+    "answer": "Big cheese",
+    "aliases": [
+      "the big cheese"
+    ],
+    "clues": [
+      "💼",
+      "🏢",
+      "👑",
+      "🔝",
+      "🧀",
+      "🧀🔝"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0043",
+    "category": "phrase",
+    "answer": "Beat around the bush",
+    "aliases": [],
+    "clues": [
+      "🙄",
+      "🔄",
+      "🤐",
+      "🥁",
+      "🌳",
+      "🥁🌳"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0044",
+    "category": "phrase",
+    "answer": "Back to square one",
+    "aliases": [],
+    "clues": [
+      "😩",
+      "🔁",
+      "🎲",
+      "⬅️",
+      "🟩",
+      "🔙1️⃣"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0045",
+    "category": "phrase",
+    "answer": "A blessing in disguise",
+    "aliases": [
+      "blessing in disguise"
+    ],
+    "clues": [
+      "🎁",
+      "😮",
+      "🙏",
+      "🥸",
+      "😇",
+      "😇🥸"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0046",
+    "category": "phrase",
+    "answer": "Burn the midnight oil",
+    "aliases": [],
+    "clues": [
+      "😪",
+      "📚",
+      "🕛",
+      "🌙",
+      "🛢️",
+      "🔥🛢️🕛"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0047",
+    "category": "phrase",
+    "answer": "Every cloud has a silver lining",
+    "aliases": [
+      "silver lining"
+    ],
+    "clues": [
+      "🙂",
+      "☀️",
+      "⛈️",
+      "🥈",
+      "☁️",
+      "☁️🥈"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0048",
+    "category": "phrase",
+    "answer": "It takes two to tango",
+    "aliases": [
+      "takes two to tango"
+    ],
+    "clues": [
+      "🤝",
+      "👫",
+      "💃",
+      "🕺",
+      "2️⃣",
+      "2️⃣💃🕺"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0049",
+    "category": "phrase",
+    "answer": "Actions speak louder than words",
+    "aliases": [],
+    "clues": [
+      "🤐",
+      "💬",
+      "🔊",
+      "🏃",
+      "💪",
+      "🏃🔊💬"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  },
+  {
+    "id": "phr-0050",
+    "category": "phrase",
+    "answer": "Pull someone's leg",
+    "aliases": [
+      "pull my leg",
+      "pulling my leg",
+      "pull your leg",
+      "pulling your leg"
+    ],
+    "clues": [
+      "😜",
+      "🤪",
+      "😂",
+      "🫳",
+      "🦵",
+      "🫳🦵"
+    ],
+    "credit_user_id": null,
+    "status": "ready"
+  }
+]
