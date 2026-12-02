@@ -34,10 +34,11 @@ export const helpHandlers: HandlerSet = {
         return reply(i, {
           embeds: [
             embed(COLORS.snow, '❄️ Snowball Fights').addFields(
-              field('/collect', `Make one snowball. You can collect every ${COLLECT_COOLDOWN_MS / 1000} seconds.`),
-              field('/throw', 'Spend one snowball on someone. Half of all throws hit, and everyone sees the result.'),
+              field('/collect', `Make a snowball. You can collect every ${COLLECT_COOLDOWN_MS / 1000} seconds and carry 5 at first.`),
+              field('/throw', 'Spend one snowball on someone. Half of all throws hit (more with Aim Training), and everyone sees the result.'),
               field('Getting hit', `You can't collect for ${WARMUP_MS / 1000} seconds, but you can still throw snowballs you already have.`),
               field('/stats · /leaderboard', 'Your hits, misses and snowballs. The leaderboard ranks by hits.'),
+              field('/upgrade', 'Every hit earns 🪙 coins (misses don\'t). Spend them on Bigger Pockets, a Snow Shovel, Aim Training and Warm Mittens. Upgrades last for the season.'),
               field('/snowball leave · /snowball join', "Don't want to play? Leave, and nobody can throw at you. Your stats are kept."),
               support,
             ),
@@ -96,7 +97,7 @@ export const helpHandlers: HandlerSet = {
       return reply(i, {
         embeds: [
           embed(COLORS.brand, '✨ emojitown games', 'Use `/help game:` for details on one game.').addFields(
-            field('❄️ Snowball Fights', '`/collect` · `/throw` · `/stats` · `/snowball leave|join`'),
+            field('❄️ Snowball Fights', '`/collect` · `/throw` · `/upgrade` · `/stats` · `/snowball leave|join`'),
             field('🎃 Trick or Treat', '`/trick` · `/treat` · `/inventory`'),
             field('🎄 Advent Calendar', '`/advent`'),
             field('⭐ XP and levels', '`/xp rank` · `/xp leaderboard` · `/xp boost` · `/xp privacy`'),

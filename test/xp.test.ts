@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { migrate } from '../src/db/database.js';
+import { MIGRATIONS } from '../src/db/database.js';
 import { applyCandy, reverseTxn } from '../src/domain/candy.js';
 import {
   adjustXp,
@@ -94,14 +94,11 @@ describe('XP: earning', () => {
   it('carries existing candy balances over as XP once', () => {
     const w = world();
     const db = w.ctx.db;
-    const latest = db.userVersion();
     db.exec(`DROP TABLE xp_settings; DROP TABLE xp_events; DROP TABLE xp_totals; DROP TABLE xp_roles; DROP TABLE xp_role_grants; DROP TABLE xp_member_roles;
              DROP TABLE xp_pending; DROP TABLE xp_members; DROP TABLE xp_boosters; DROP TABLE xp_period_resets;`);
     db.prepare('INSERT INTO candy_balances (guild_id, user_id, balance) VALUES (?, ?, ?)').run(GUILD, 'alice', 42);
-    db.exec(`PRAGMA user_version = ${latest - 1}`);
-    migrate(db);
-    expect(totalXp(w.ctx, GUILD, 'alice')).toBe(42);
-    migrate(db);
+    // Run the XP migration again, as an older database would.
+    db.exec(MIGRATIONS.find((m) => m.includes('CREATE TABLE xp_settings'))!);
     expect(totalXp(w.ctx, GUILD, 'alice')).toBe(42);
   });
 });

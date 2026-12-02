@@ -7,8 +7,9 @@ import { UserError } from './errors.js';
 import { getCurrentEvent, requireActiveEvent, requireEvent, resolveViewEvent, type SeasonEvent } from './events.js';
 import { assertNotExcluded, eligibleSql, isDeparted, isExcluded, isSnowballOptedOut } from './members.js';
 import { paginate, rankRows, type Page, type Ranked } from './ranking.js';
+import { effects, getShopSettings, upgradesFromRow, type Upgrades } from './snowballShop.js';
 
-/** Fixed gameplay rules carried over from the original snowball bot. */
+/** Base gameplay rules from the original snowball bot; shop upgrades improve them per player. */
 export const COLLECT_COOLDOWN_MS = 30_000;
 export const WARMUP_MS = 120_000;
 export const HIT_CHANCE = 0.5;
@@ -23,6 +24,9 @@ export interface SnowballStats {
   nextCollectAt: number;
   warmUntil: number;
   hitsReachedAt: number | null;
+  /** Shop coins to spend this season. */
+  coins: number;
+  upgrades: Upgrades;
 }
 
 function fromRow(r: Record<string, any>): SnowballStats {
@@ -36,6 +40,8 @@ function fromRow(r: Record<string, any>): SnowballStats {
     nextCollectAt: r.next_collect_at,
     warmUntil: r.warm_until,
     hitsReachedAt: r.hits_reached_at,
+    coins: r.coins ?? 0,
+    upgrades: upgradesFromRow(r),
   };
 }
 
@@ -78,12 +84,17 @@ export function collect(ctx: Ctx, guildId: string, userId: string): { event: Sea
     const p = ensurePlayer(ctx, guildId, ev.id, userId);
     if (now < p.warmUntil) throw new UserError(fill(pack.warmup, { when: discordTime(p.warmUntil, 'R') }));
     if (now < p.nextCollectAt) throw new UserError(fill(pack.cooldown, { when: discordTime(p.nextCollectAt, 'R') }));
+    const fx = effects(p.upgrades);
+    if (p.snowballs >= fx.maxSnowballs) {
+      throw new UserError(`Your pockets are full (${p.snowballs}/${fx.maxSnowballs} snowballs)! Throw some first${getShopSettings(ctx, guildId).enabled ? ', or get 🎒 Bigger Pockets with `/upgrade`' : ''}.`);
+    }
+    const gain = Math.min(fx.perCollect, fx.maxSnowballs - p.snowballs);
     ctx.db
       .prepare(
-        `UPDATE snowball_players SET snowballs = snowballs + 1, collected = collected + 1, next_collect_at = ?
+        `UPDATE snowball_players SET snowballs = snowballs + ?, collected = collected + ?, next_collect_at = ?
          WHERE guild_id = ? AND event_id = ? AND user_id = ?`,
       )
-      .run(now + COLLECT_COOLDOWN_MS, guildId, ev.id, userId);
+      .run(gain, gain, now + fx.cooldownMs, guildId, ev.id, userId);
     const stats = getPlayer(ctx, guildId, ev.id, userId)!;
     const message = fill(pack.collect, { count: stats.snowballs, s: stats.snowballs === 1 ? '' : 's' });
     return { event: ev, stats, message };
@@ -97,6 +108,8 @@ export interface ThrowResult {
   image: string | undefined;
   thrower: SnowballStats;
   target: SnowballStats;
+  /** Shop coins the thrower earned (hits only). */
+  coins: number;
 }
 
 /**
@@ -116,7 +129,7 @@ export function throwSnowball(ctx: Ctx, guildId: string, throwerId: string, targ
 
   return tx(ctx, () => {
     const now = ctx.now();
-    ensurePlayer(ctx, guildId, ev.id, throwerId);
+    const before = ensurePlayer(ctx, guildId, ev.id, throwerId);
     const spent = ctx.db
       .prepare(
         'UPDATE snowball_players SET snowballs = snowballs - 1 WHERE guild_id = ? AND event_id = ? AND user_id = ? AND snowballs > 0',
@@ -125,14 +138,16 @@ export function throwSnowball(ctx: Ctx, guildId: string, throwerId: string, targ
     if (spent.changes === 0) throw new UserError(pack.noSnowballs);
 
     // Decide the result first so the number of messages never changes the odds.
-    const hit = ctx.random() < HIT_CHANCE;
+    const hit = ctx.random() < effects(before.upgrades).hitChance;
+    const shop = getShopSettings(ctx, guildId);
+    const coins = hit && shop.enabled ? shop.coinsPerHit : 0;
     const list = hit ? pack.hit : pack.miss;
     const messageIndex = Math.min(list.length - 1, Math.floor(ctx.random() * list.length));
 
     if (hit) {
       ctx.db
-        .prepare('UPDATE snowball_players SET hits = hits + 1, hits_reached_at = ? WHERE guild_id = ? AND event_id = ? AND user_id = ?')
-        .run(now, guildId, ev.id, throwerId);
+        .prepare('UPDATE snowball_players SET hits = hits + 1, hits_reached_at = ?, coins = coins + ?, coins_earned = coins_earned + ? WHERE guild_id = ? AND event_id = ? AND user_id = ?')
+        .run(now, coins, coins, guildId, ev.id, throwerId);
       ensurePlayer(ctx, guildId, ev.id, targetId);
       ctx.db
         .prepare(
@@ -157,6 +172,7 @@ export function throwSnowball(ctx: Ctx, guildId: string, throwerId: string, targ
       image: hit ? pack.images.hit : pack.images.miss,
       thrower: getPlayer(ctx, guildId, ev.id, throwerId)!,
       target: getPlayer(ctx, guildId, ev.id, targetId) ?? ensurePlayer(ctx, guildId, ev.id, targetId),
+      coins,
     };
   });
 }
@@ -173,6 +189,8 @@ export function stats(ctx: Ctx, guildId: string, userId: string, eventId?: strin
     nextCollectAt: 0,
     warmUntil: 0,
     hitsReachedAt: null,
+    coins: 0,
+    upgrades: upgradesFromRow(undefined),
   };
   return { event: ev, stats: p };
 }

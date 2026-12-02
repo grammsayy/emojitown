@@ -40,6 +40,7 @@ const snowballCommands = [
   command('stats', 'Snowball Fights: hits, misses and snowballs')
     .addUserOption((o) => o.setName('member').setDescription('Whose stats (default: you)'))
     .addStringOption(seasonOpt),
+  command('upgrade', 'Snowball Fights: spend coins from hits on upgrades'),
   command('snowball', 'Snowball Fights: join or leave')
     .addSubcommand((s) => s.setName('join').setDescription('Play snowball fights (you are in by default)'))
     .addSubcommand((s) => s.setName('leave').setDescription("Stop playing: nobody can throw at you and you can't throw")),

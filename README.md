@@ -80,7 +80,7 @@ Game commands only appear while that game is live.
 
 ```
 🎃 Halloween          /trick · /treat · /inventory [member] [rarity] [season]
-❄️ Snowball Fights    /collect · /throw <target> · /stats [member] [season] · /snowball join | leave
+❄️ Snowball Fights    /collect · /throw <target> · /upgrade · /stats [member] [season] · /snowball join | leave
 🎄 Advent Calendar    /advent [day]
 🏙️ Townle             /townle play · /townle guess <answer> · /townle stats      (while Townle is on)
 ⭐ XP                 /xp rank [member] [theme] · /xp leaderboard [type] [page] · /xp boost · /xp privacy
@@ -133,6 +133,21 @@ Two features have their own staff commands, so it's always clear what a setting 
 /pullroom end [member]               In the room, or pick the member
 /pullroom admin                      (admins) On/off, category for rooms, log channel, moderators
 ```
+
+### Snowball upgrade shop
+
+Every **hit** earns coins 🪙 (5 by default; misses earn nothing). `/upgrade` opens the shop:
+
+| Upgrade | Levels | Effect per level | First price |
+|---|---|---|---|
+| 🎒 Bigger Pockets | 10 | carry 5 → 8 → … → 35 snowballs | 20 🪙 |
+| 🪣 Snow Shovel | 5 | 1 → 2 → … → 6 snowballs per `/collect` | 30 🪙 |
+| 🎯 Aim Training | 10 | 50% → 54% → … → 90% hit chance | 25 🪙 |
+| 🧤 Warm Mittens | 5 | 30s → 26s → … → 10s collect cooldown | 40 🪙 |
+
+Each level costs half the first price more than the last (20, 30, 40 …). Coins and upgrades last for one season.
+Staff set coins per hit, or close the shop, in `/admin game: Snowball Fights` → **Upgrade shop**. Throws now start
+with a big **🎯 HIT!** or **💨 Miss…** heading.
 
 ### XP and levels
 

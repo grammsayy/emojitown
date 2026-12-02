@@ -37,6 +37,8 @@ import { TEST_MESSAGES } from './handlers/messageTest.js';
 import { visitorActions } from './handlers/visitors.js';
 import { townlePanel } from './handlers/townle.js';
 import { pullroomPanel } from './handlers/pullroom.js';
+import { shopSettingsAction } from './handlers/snowball.js';
+import { getShopSettings } from '../domain/snowballShop.js';
 import { xpPanel } from './handlers/xp.js';
 import { totalXp } from '../domain/xp.js';
 
@@ -792,6 +794,21 @@ export const PANELS: Record<string, Panel> = {
     intro: (bot, guild) => gameIntro(bot, guild, 'snowball'),
     actions: [
       pick(LIB.season, 'snowball'),
+      {
+        id: 'shop',
+        label: 'Upgrade shop',
+        description: 'Coins per hit, and whether /upgrade is open',
+        emoji: '🛒',
+        level: 'admin',
+        fields: (bot, guild) => {
+          const shop = getShopSettings(bot.ctx, guild.id);
+          return [
+            { kind: 'number', id: 'coins', label: 'Coins (🪙) per hit', description: 'Misses give nothing. Upgrades cost 20 to 40 coins at first', value: shop.coinsPerHit, min: 0, max: 1000, required: true },
+            { kind: 'select', id: 'open', label: 'Shop open?', required: true, options: yesNo(shop.enabled) as never },
+          ];
+        },
+        run: shopSettingsAction,
+      },
       ...lifecycle('snowball'),
       forGame(pick(LIB.season, 'content'), 'snowball', { description: 'Download or upload the snowball texts and artwork as a JSON file' }),
       exportData('snowball'),

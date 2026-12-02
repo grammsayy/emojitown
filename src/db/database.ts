@@ -84,7 +84,7 @@ export class DB {
  * Ordered schema migrations. Each entry runs once, tracked through
  * `PRAGMA user_version`. Never edit a released migration; append a new one.
  */
-const MIGRATIONS: string[] = [
+export const MIGRATIONS: string[] = [
   `
   CREATE TABLE guild_config (
     guild_id TEXT PRIMARY KEY,
@@ -652,6 +652,20 @@ const MIGRATIONS: string[] = [
     SELECT guild_id, user_id, 'life', 'all', balance FROM candy_balances WHERE balance > 0;
   INSERT INTO xp_totals (guild_id, user_id, period, source, amount)
     SELECT guild_id, user_id, 'life', 'migration', balance FROM candy_balances WHERE balance > 0;
+  `,
+  `
+  -- Snowball upgrade shop: coins earned by hitting, spent on upgrades. Both are per season.
+  ALTER TABLE snowball_players ADD COLUMN coins INTEGER NOT NULL DEFAULT 0 CHECK (coins >= 0);
+  ALTER TABLE snowball_players ADD COLUMN coins_earned INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE snowball_players ADD COLUMN up_pockets INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE snowball_players ADD COLUMN up_shovel INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE snowball_players ADD COLUMN up_aim INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE snowball_players ADD COLUMN up_mittens INTEGER NOT NULL DEFAULT 0;
+  CREATE TABLE snowball_settings (
+    guild_id TEXT PRIMARY KEY,
+    coins_per_hit INTEGER NOT NULL DEFAULT 5,
+    shop_enabled INTEGER NOT NULL DEFAULT 1
+  );
   `,
 ];
 

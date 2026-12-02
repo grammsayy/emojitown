@@ -262,12 +262,12 @@ describe('Snowball Fights, set up with one command', () => {
     w.ctx.rolls = [0.1, 0];
     const t = await w.command('alice', 'throw', { target: 'bob' }, 'snow');
     expect(t[0]!.payload.flags).toBeUndefined();
-    expect(text(t)).toContain('Direct hit');
+    expect(text(t)).toContain('## 🎯 HIT!');
     w.ctx.advance(30_000);
     await w.button('alice', 'sb|collect', undefined, 'snow');
     expect(findCustomId((await w.button('alice', 'sb|throw', undefined, 'snow'))[0]!.payload, 'sb|target')).toBe('sb|target');
     w.ctx.rolls = [0.9, 0];
-    expect(text(await w.select('alice', 'sb|target', ['carol'], 'snow'))).toContain('Missed');
+    expect(text(await w.select('alice', 'sb|target', ['carol'], 'snow'))).toContain('## 💨 Miss…');
     expect(text(await w.command('alice', 'stats'))).toContain('Hits');
     expect(text(await w.command('bob', 'leaderboard', { game: 'snowball' }))).toContain('**Alice**');
 
@@ -280,7 +280,7 @@ describe('Snowball Fights, set up with one command', () => {
     expect(text(fix)).toContain('Before');
     expect(text(await confirmLast(w, 'owner', fix))).toContain('collected 10');
     expect(text(await w.staff('owner', 'player clear-warmup', { member: 'bob', reason: 'bug' }))).toContain('→ cleared');
-    expect(text(await w.staff('owner', 'game preview', { game: 'snowball', message: 'all' }))).toContain('Direct hit');
+    expect(text(await w.staff('owner', 'game preview', { game: 'snowball', message: 'all' }))).toContain('## 🎯 HIT!');
   });
 });
 
@@ -517,7 +517,7 @@ describe('message previews', () => {
 
     const pub = await w.staff('owner', 'game preview', { game: 'snowball', message: 'hit', public: true });
     expect(pub.find((c) => c.type !== 'update')!.payload.flags).toBeUndefined();
-    expect(text(pub)).toContain('Direct hit');
+    expect(text(pub)).toContain('## 🎯 HIT!');
 
     // Advent without doors explains what's missing instead of failing.
     await w.staff('owner', 'season advent', { channel: 'advent' });
