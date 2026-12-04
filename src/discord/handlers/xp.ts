@@ -44,6 +44,7 @@ import {
 } from '../../domain/xp.js';
 import { applyImport, parseImport, planImport, type ImportMode, type PlannedImport } from '../../domain/xpImport.js';
 import { localToMs, parseDuration } from '../../util/time.js';
+import { levelUpText } from '../levelMessages.js';
 import { fetchAttachmentText } from './season.js';
 import { askConfirm, reply, type ChatInput, type HandlerSet } from '../interaction.js';
 import type { Action, Panel } from '../panels.js';
@@ -155,7 +156,7 @@ export async function syncLevelRoles(bot: Bot, guild: Guild, userId: string): Pr
 function boosterText(b: Booster, now: number): string {
   const target: Record<BoosterTarget, string> = {
     guild: 'everyone',
-    member: `<@${b.targetId}>`,
+    member: `<@${b.targetId}>`, // shown privately to the member themselves or staff
     role: `<@&${b.targetId}>`,
     channel: `<#${b.targetId}>`,
     event: `while ${b.targetId} runs`,
@@ -165,6 +166,28 @@ function boosterText(b: Booster, now: number): string {
   return `**${b.name}** ×${b.multiplier} · ${target[b.targetType]} · ${sources} · ${when}${b.priority ? ` · priority ${b.priority}` : ''}${b.maxTotal ? ` · max ×${b.maxTotal}` : ''}`;
 }
 
+/**
+ * A level-up post, themed after the member's closest level role. Members who
+ * allow pings are mentioned and pinged (a real ping always shows their name);
+ * members who turned pings off are shown by name, without a mention.
+ */
+export function levelUpMessage(bot: Bot, guild: Guild, userId: string, level: number, added: string[] = []) {
+  const roles = listXpRoles(bot.ctx, guild.id, 'level').filter((r) => guild.roles.cache.has(r.roleId) || added.includes(r.roleId));
+  const nameOf = (id: string) => guild.roles.cache.get(id)?.name ?? 'a new role';
+  const reached = roles.filter((r) => (r.level ?? 0) <= level).at(-1);
+  const next = roles.find((r) => (r.level ?? 0) > level);
+  const pings = memberPrefs(bot.ctx, guild.id, userId).pings;
+  const content = levelUpText({
+    who: pings ? `<@${userId}>` : memberName(bot, guild.id, userId),
+    level,
+    role: reached ? { name: nameOf(reached.roleId), level: reached.level ?? 0, message: reached.message } : null,
+    newRole: !!reached && (reached.level === level || added.includes(reached.roleId)),
+    next: next ? { name: nameOf(next.roleId), level: next.level ?? 0 } : null,
+    pings,
+  });
+  return { content, allowedMentions: pings ? { users: [userId] } : { parse: [] as never[] } };
+}
+
 /** Level-ups, level roles and booster announcements. Safe to repeat. */
 export async function tickXp(bot: Bot, guild: Guild): Promise<void> {
   voiceTick(bot, guild);
@@ -172,10 +195,7 @@ export async function tickXp(bot: Bot, guild: Guild): Promise<void> {
   const channel = s.announceChannelId ? await fetchTextChannel(guild, s.announceChannelId) : null;
   for (const p of takePending(bot.ctx, guild.id)) {
     const added = await syncLevelRoles(bot, guild, p.userId);
-    if (p.announceLevel && channel) {
-      const roles = added.length ? ` and got ${added.map((r) => `**@${guild.roles.cache.get(r)?.name ?? 'role'}**`).join(', ')}` : '';
-      await channel.send({ content: `🎉 <@${p.userId}> reached **level ${p.announceLevel}**${roles}!`, allowedMentions: { parse: [] } }).catch(() => undefined);
-    }
+    if (p.announceLevel && channel) await channel.send(levelUpMessage(bot, guild, p.userId, p.announceLevel, added)).catch(() => undefined);
   }
   for (const a of boosterAnnouncements(bot.ctx, guild.id)) {
     markBoosterAnnounced(bot.ctx, a.booster.id, a.kind);
@@ -540,6 +560,14 @@ const ACTIONS: Action[] = [
       { kind: 'role', id: 'role', label: 'Role', required: true },
       { kind: 'number', id: 'level', label: 'At level', min: 1, max: 10_000, required: true },
       { kind: 'select', id: 'do', label: 'Add or remove', required: true, options: [{ label: 'Add', value: 'add', default: true }, { label: 'Remove', value: 'remove' }] as never },
+      {
+        kind: 'text',
+        id: 'message',
+        label: 'Level-up message (optional)',
+        description: 'Use {user}, {level} and {role}. Empty: a themed message (built in for the emojitown roles)',
+        long: true,
+        max: 500,
+      },
     ],
     run: async (bot, i) => {
       const role = i.options.getRole('role', true) as { id: string; managed?: boolean; position?: number };
@@ -548,7 +576,7 @@ const ACTIONS: Action[] = [
         if (role.id === i.guildId || role.managed) throw new UserError('Pick a normal role (not @everyone or a bot/integration role).');
         const top = i.guild.members.me?.roles.highest.position;
         if (top !== undefined && role.position !== undefined && role.position >= top) throw new UserError("That role is above the bot's own role, so the bot can't give it. Drag the bot's role higher.");
-        setXpRole(bot.ctx, i.guildId, 'level', role.id, { level: i.options.getInteger('level', true)! }, i.user.id);
+        setXpRole(bot.ctx, i.guildId, 'level', role.id, { level: i.options.getInteger('level', true)!, message: i.options.getString('message') }, i.user.id);
       }
       await saved(bot, i, 'Level roles saved. Members are updated over the next minute');
     },
@@ -747,7 +775,7 @@ export function xpHelp(bot: Bot, guildId: string): EmbedBuilder {
   return embed(COLORS.brand, `${STAR} XP and levels`).addFields(
     field('Earning', `${on.join(' · ') || 'Chat XP is off'}${s.gameMultiplier ? ' · Winning games (Halloween, Advent, Townle)' : ''}.`),
     field('Levels', `Level 1 is ${n(s.levelBase)} XP${s.levelStep ? `, and each level after needs ${n(s.levelStep)} XP more than the last` : ', and every level after needs the same'}. Some levels give a role.`),
-    field('Commands', '`/xp rank` your card (add `theme:` for light or dark) · `/xp leaderboard` · `/xp boost` running boosters · `/xp privacy` hide yourself from leaderboards'),
+    field('Commands', '`/xp rank` your card (add `theme:` for light or dark) · `/xp leaderboard` · `/xp boost` running boosters · `/xp privacy` hide yourself from leaderboards · `/xp ping off` no pings from level-ups'),
   );
 }
 
@@ -759,6 +787,11 @@ export const xpHandlers: HandlerSet = {
       await reply(i, leaderboardView(bot, i.guildId, i.user.id, board, i.options.getInteger('page') ?? 1));
     },
     'xp boost': async (bot, i) => reply(i, { embeds: [boostView(bot, i.guildId, i.user.id, i.channelId, rolesOf(i.member))] }),
+    'xp ping': async (bot, i) => {
+      const on = i.options.getString('state', true) === 'on';
+      setMemberPrefs(bot.ctx, i.guildId, i.user.id, { pings: on });
+      await reply(i, on ? '🔔 XP messages will ping you again.' : "🔕 XP messages won't ping you anymore. They'll show your name instead.");
+    },
     'xp privacy': async (bot, i) => {
       const hide = i.options.getString('leaderboard', true) === 'hide';
       setMemberPrefs(bot.ctx, i.guildId, i.user.id, { hidden: hide });

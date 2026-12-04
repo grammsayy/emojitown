@@ -667,6 +667,11 @@ export const MIGRATIONS: string[] = [
     shop_enabled INTEGER NOT NULL DEFAULT 1
   );
   `,
+  `
+  -- A level role's own level-up message, and members who'd rather not be pinged by XP messages.
+  ALTER TABLE xp_roles ADD COLUMN message TEXT;
+  ALTER TABLE xp_members ADD COLUMN pings INTEGER NOT NULL DEFAULT 1;
+  `,
 ];
 
 export function migrate(db: DB): void {

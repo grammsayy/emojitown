@@ -143,25 +143,27 @@ export interface XpRole {
   roleId: string;
   level: number | null;
   multiplier: number | null;
+  /** Level roles: the message posted when someone reaches it ({user}, {level}, {role}). */
+  message: string | null;
 }
 
 export function listXpRoles(ctx: Ctx, guildId: string, kind: XpRoleKind): XpRole[] {
   return (
     ctx.db.prepare('SELECT * FROM xp_roles WHERE guild_id = ? AND kind = ? ORDER BY level, multiplier DESC').all(guildId, kind) as Record<string, any>[]
-  ).map((r) => ({ kind: r.kind, roleId: r.role_id, level: r.level, multiplier: r.multiplier }));
+  ).map((r) => ({ kind: r.kind, roleId: r.role_id, level: r.level, multiplier: r.multiplier, message: r.message ?? null }));
 }
 
-export function setXpRole(ctx: Ctx, guildId: string, kind: XpRoleKind, roleId: string, value: { level?: number; multiplier?: number } | null, actorId: string): void {
+export function setXpRole(ctx: Ctx, guildId: string, kind: XpRoleKind, roleId: string, value: { level?: number; multiplier?: number; message?: string | null } | null, actorId: string): void {
   tx(ctx, () => {
     const before = ctx.db.prepare('SELECT level, multiplier FROM xp_roles WHERE guild_id = ? AND kind = ? AND role_id = ?').get(guildId, kind, roleId) ?? null;
     if (!value) ctx.db.prepare('DELETE FROM xp_roles WHERE guild_id = ? AND kind = ? AND role_id = ?').run(guildId, kind, roleId);
     else
       ctx.db
         .prepare(
-          `INSERT INTO xp_roles (guild_id, kind, role_id, level, multiplier) VALUES (?, ?, ?, ?, ?)
-           ON CONFLICT (guild_id, kind, role_id) DO UPDATE SET level = excluded.level, multiplier = excluded.multiplier`,
+          `INSERT INTO xp_roles (guild_id, kind, role_id, level, multiplier, message) VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT (guild_id, kind, role_id) DO UPDATE SET level = excluded.level, multiplier = excluded.multiplier, message = excluded.message`,
         )
-        .run(guildId, kind, roleId, value.level ?? null, value.multiplier ?? null);
+        .run(guildId, kind, roleId, value.level ?? null, value.multiplier ?? null, value.message?.trim() || null);
     audit(ctx, { guildId, actorId, action: `xp.role.${kind}`, targetId: null, before: before ?? { roleId }, after: value ? { roleId, ...value } : { roleId, removed: true } });
     if (kind === 'level') markAllForRoleSync(ctx, guildId);
   });
@@ -515,7 +517,8 @@ export function awardXp(ctx: Ctx, input: AwardInput): AwardResult {
       }
     }
     const after = progressFor(s, before + amount).level;
-    if (after !== level) markPending(ctx, guildId, userId, after > level ? after : null);
+    // Imported and carried-over XP updates roles quietly: no flood of level-up posts.
+    if (after !== level) markPending(ctx, guildId, userId, after > level && !carried ? after : null);
     return { amount, multiplier: mult, blocked: false, levelBefore: level, levelAfter: after };
   });
 }
@@ -610,19 +613,21 @@ export function rankOf(ctx: Ctx, guildId: string, userId: string, board: Board):
 
 // ── Member preferences ──────────────────────────────────────────────
 
-export function memberPrefs(ctx: Ctx, guildId: string, userId: string): { hidden: boolean; theme: 'light' | 'dark' } {
-  const r = ctx.db.prepare('SELECT hide_leaderboard, theme FROM xp_members WHERE guild_id = ? AND user_id = ?').get(guildId, userId) as { hide_leaderboard: number; theme: string | null } | undefined;
-  return { hidden: !!r?.hide_leaderboard, theme: r?.theme === 'light' ? 'light' : 'dark' };
+export function memberPrefs(ctx: Ctx, guildId: string, userId: string): { hidden: boolean; theme: 'light' | 'dark'; pings: boolean } {
+  const r = ctx.db.prepare('SELECT hide_leaderboard, theme, pings FROM xp_members WHERE guild_id = ? AND user_id = ?').get(guildId, userId) as
+    | { hide_leaderboard: number; theme: string | null; pings: number }
+    | undefined;
+  return { hidden: !!r?.hide_leaderboard, theme: r?.theme === 'light' ? 'light' : 'dark', pings: r ? !!r.pings : true };
 }
 
-export function setMemberPrefs(ctx: Ctx, guildId: string, userId: string, patch: { hidden?: boolean; theme?: 'light' | 'dark' }): void {
+export function setMemberPrefs(ctx: Ctx, guildId: string, userId: string, patch: { hidden?: boolean; theme?: 'light' | 'dark'; pings?: boolean }): void {
   const cur = memberPrefs(ctx, guildId, userId);
   ctx.db
     .prepare(
-      `INSERT INTO xp_members (guild_id, user_id, hide_leaderboard, theme) VALUES (?, ?, ?, ?)
-       ON CONFLICT (guild_id, user_id) DO UPDATE SET hide_leaderboard = excluded.hide_leaderboard, theme = excluded.theme`,
+      `INSERT INTO xp_members (guild_id, user_id, hide_leaderboard, theme, pings) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (guild_id, user_id) DO UPDATE SET hide_leaderboard = excluded.hide_leaderboard, theme = excluded.theme, pings = excluded.pings`,
     )
-    .run(guildId, userId, (patch.hidden ?? cur.hidden) ? 1 : 0, patch.theme ?? cur.theme);
+    .run(guildId, userId, (patch.hidden ?? cur.hidden) ? 1 : 0, patch.theme ?? cur.theme, (patch.pings ?? cur.pings) ? 1 : 0);
 }
 
 /** XP per source for one member (all time). */

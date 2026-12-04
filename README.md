@@ -83,7 +83,7 @@ Game commands only appear while that game is live.
 ❄️ Snowball Fights    /collect · /throw <target> · /upgrade · /stats [member] [season] · /snowball join | leave
 🎄 Advent Calendar    /advent [day]
 🏙️ Townle             /townle play · /townle guess <answer> · /townle stats      (while Townle is on)
-⭐ XP                 /xp rank [member] [theme] · /xp leaderboard [type] [page] · /xp boost · /xp privacy
+⭐ XP                 /xp rank [member] [theme] · /xp leaderboard [type] [page] · /xp boost · /xp privacy · /xp ping on|off
 Always                /leaderboard [game] [season] [page] · /events · /help [game]
 ```
 
@@ -157,6 +157,11 @@ with a big **🎯 HIT!** or **💨 Miss…** heading.
 - **Levels:** level 1 costs a set amount of XP, and each level after costs the same or a fixed amount more.
 - **Level roles:** members get only the highest role they've reached, or every role reached. The bot only ever
   removes level roles it gave itself.
+- **Level-up messages:** each one is themed after the member's closest level role. Reaching a role also says what
+  it unlocks, and every message names the next role ahead. The emojitown roles (Jeremy's Pal … Mayor) have built-in
+  themes, and staff can write their own message per level role. Each message ends with a small note on how to opt
+  out of pings. Members who turn pings off (`/xp ping off`) are shown by name, without a mention. Imported XP never
+  posts level-ups.
 - **No-XP roles** earn nothing, not even staff XP.
 - **Multiplier roles:** the highest one applies, or all of them multiply together. A server-wide maximum caps the total.
 - **Boosters:** these target the whole server, a role, a channel, one member, or a game while it runs. Each can

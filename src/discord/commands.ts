@@ -106,6 +106,12 @@ const xpCommand = command('xp', 'XP and levels: your rank, leaderboards, booster
   .addSubcommand((s) => s.setName('boost').setDescription('XP boosters running now, and your multiplier'))
   .addSubcommand((s) =>
     s
+      .setName('ping')
+      .setDescription('Turn pings from level-up messages on or off')
+      .addStringOption((o) => o.setName('state').setDescription('On or off').setRequired(true).addChoices({ name: 'Off (show my name instead)', value: 'off' }, { name: 'On', value: 'on' })),
+  )
+  .addSubcommand((s) =>
+    s
       .setName('privacy')
       .setDescription('Show or hide yourself on XP leaderboards')
       .addStringOption((o) => o.setName('leaderboard').setDescription('Hide or show').setRequired(true).addChoices({ name: 'Hide me', value: 'hide' }, { name: 'Show me', value: 'show' })),

@@ -70,7 +70,7 @@ describe('slash commands', () => {
   it('has the simplified member command set, open to everyone', () => {
     const member = commandKeys.filter((k) => levelFor(k) === 'member');
     expect([...member].sort()).toEqual(
-      ['advent', 'collect', 'events', 'help', 'inventory', 'leaderboard', 'pullroom end', 'pullroom pull', 'snowball join', 'snowball leave', 'stats', 'throw', 'townle guess', 'townle play', 'townle stats', 'treat', 'trick', 'upgrade', 'xp boost', 'xp leaderboard', 'xp privacy', 'xp rank'].sort(),
+      ['advent', 'collect', 'events', 'help', 'inventory', 'leaderboard', 'pullroom end', 'pullroom pull', 'snowball join', 'snowball leave', 'stats', 'throw', 'townle guess', 'townle play', 'townle stats', 'treat', 'trick', 'upgrade', 'xp boost', 'xp leaderboard', 'xp ping', 'xp privacy', 'xp rank'].sort(),
     );
   });
 });

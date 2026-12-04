@@ -133,9 +133,9 @@ export function auditLogger(bot: Bot) {
   return (entry: AuditEntry): void => {
     const e = embed(COLORS.staff, `Staff action: ${entry.action}`)
       .addFields(
-        { name: 'Actor', value: entry.actorId === 'system' ? 'System' : `<@${entry.actorId}>`, inline: true },
+        { name: 'Actor', value: entry.actorId === 'system' ? 'System' : memberName(bot, entry.guildId, entry.actorId), inline: true },
         { name: 'Event', value: entry.eventId ? `\`${entry.eventId}\`` : '—', inline: true },
-        { name: 'Member', value: entry.targetId ? `<@${entry.targetId}>` : '—', inline: true },
+        { name: 'Member', value: entry.targetId ? memberName(bot, entry.guildId, entry.targetId) : '—', inline: true },
       )
       .setTimestamp(entry.createdAt);
     if (entry.before !== null) e.addFields({ name: 'Before', value: `\`\`\`json\n${json(entry.before)}\n\`\`\`` });

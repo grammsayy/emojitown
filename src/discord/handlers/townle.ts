@@ -733,7 +733,7 @@ export const townleHandlers: HandlerSet = {
       level: 'moderator',
       run: async (bot, i, p: { userId: string; reason: string }) => {
         const n = forgetPlayer(bot.ctx, i.guildId, p.userId, i.user.id, p.reason);
-        return `🗑️ Deleted ${n} Townle record${n === 1 ? '' : 's'} for <@${p.userId}>.`;
+        return `🗑️ Deleted ${n} Townle record${n === 1 ? '' : 's'} for ${memberName(bot, i.guildId, p.userId)}.`;
       },
     },
     'townle.announce': {

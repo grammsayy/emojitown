@@ -81,8 +81,9 @@ export function throwMessage(hit: boolean, message: string, image: string | unde
 async function doThrow(bot: Bot, i: ChatInput | Component, target: User, member: GuildMember | null): Promise<void> {
   assertSnowballChannel(bot, i.guildId, i.channelId!);
   validateTarget(target, member, i.channel);
-  const r = throwSnowball(bot.ctx, i.guildId, i.user.id, target.id);
-  await publicReply(i, throwMessage(r.hit, r.message, r.image, i.user.displayName, r.thrower.snowballs, `${target}`, r.target.warmUntil, r.coins), r.hit ? [target.id] : []);
+  const names = { thrower: memberName(bot, i.guildId, i.user.id), target: memberName(bot, i.guildId, target.id) };
+  const r = throwSnowball(bot.ctx, i.guildId, i.user.id, target.id, names);
+  await publicReply(i, throwMessage(r.hit, r.message, r.image, i.member?.displayName ?? i.user.displayName, r.thrower.snowballs, names.target, r.target.warmUntil, r.coins), r.hit ? [target.id] : []);
 }
 
 async function statsCmd(bot: Bot, i: ChatInput): Promise<void> {

@@ -117,7 +117,7 @@ export interface ThrowResult {
  * transaction. Discord-side checks (bots, channel access, membership) run
  * before this is called; any rejection here happens before anything changes.
  */
-export function throwSnowball(ctx: Ctx, guildId: string, throwerId: string, targetId: string): ThrowResult {
+export function throwSnowball(ctx: Ctx, guildId: string, throwerId: string, targetId: string, names?: { thrower: string; target: string }): ThrowResult {
   if (throwerId === targetId) throw new UserError("You can't throw a snowball at yourself. Pick a friend instead!");
   const ev = requireActiveEvent(ctx, guildId, 'snowball');
   assertCanPlay(ctx, guildId, throwerId);
@@ -168,7 +168,8 @@ export function throwSnowball(ctx: Ctx, guildId: string, throwerId: string, targ
     return {
       event: ev,
       hit,
-      message: fill(list[messageIndex]!, { thrower: `<@${throwerId}>`, target: `<@${targetId}>` }),
+      // Names, not mentions: a mention that doesn't ping can show as "unknown-user" on phones.
+      message: fill(list[messageIndex]!, names ?? { thrower: `<@${throwerId}>`, target: `<@${targetId}>` }),
       image: hit ? pack.images.hit : pack.images.miss,
       thrower: getPlayer(ctx, guildId, ev.id, throwerId)!,
       target: getPlayer(ctx, guildId, ev.id, targetId) ?? ensurePlayer(ctx, guildId, ev.id, targetId),

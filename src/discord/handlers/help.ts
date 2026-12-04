@@ -100,7 +100,7 @@ export const helpHandlers: HandlerSet = {
             field('❄️ Snowball Fights', '`/collect` · `/throw` · `/upgrade` · `/stats` · `/snowball leave|join`'),
             field('🎃 Trick or Treat', '`/trick` · `/treat` · `/inventory`'),
             field('🎄 Advent Calendar', '`/advent`'),
-            field('⭐ XP and levels', '`/xp rank` · `/xp leaderboard` · `/xp boost` · `/xp privacy`'),
+            field('⭐ XP and levels', '`/xp rank` · `/xp leaderboard` · `/xp boost` · `/xp privacy` · `/xp ping`'),
             field('🏙️ Townle', '`/townle play` · `/townle guess` · `/townle stats` (while it runs)'),
             field('For everything', "`/leaderboard` · `/events` (what's running)"),
             support,
