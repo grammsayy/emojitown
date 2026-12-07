@@ -273,18 +273,18 @@ describe('XP: commands', () => {
     expect(calls[0]!.payload.content).toContain('**light** theme');
   });
 
-  it('/xp add is for admins; /xp admin opens the staff menu', async () => {
+  it('/xp-admin give is for admins; /xp-admin settings opens the staff menu', async () => {
     const w = world();
-    expect(text(await w.command('alice', 'xp add', { member: 'bob', amount: 5, reason: 'x' }))).toContain('Only server administrators');
-    expect(text(await w.command('owner', 'xp add', { member: 'bob', amount: 5, reason: 'x' }))).toContain('Gave **5 XP**');
-    expect(text(await w.command('alice', 'xp admin'))).toContain('Only event staff');
-    expect(text(await w.command('owner', 'xp admin'))).toContain('panel|xp');
+    expect(text(await w.command('alice', 'xp-admin give', { member: 'bob', amount: 5, reason: 'x' }))).toContain('Only server administrators');
+    expect(text(await w.command('owner', 'xp-admin give', { member: 'bob', amount: 5, reason: 'x' }))).toContain('Gave **5 XP**');
+    expect(text(await w.command('alice', 'xp-admin settings'))).toContain('Only event staff');
+    expect(text(await w.command('owner', 'xp-admin settings'))).toContain('panel|xp');
   });
 
   it('saves activity settings from the menu, and explains a typo', async () => {
     const w = world();
     await w.action('owner', 'xp', 'activity', { message: '5-10 every 30s', voice: '3 per minute, 3 people', reaction: 'off' });
-    const menu = text(await w.command('owner', 'xp admin'));
+    const menu = text(await w.command('owner', 'xp-admin settings'));
     expect(menu).toContain('Messages: 5-10 every 30s');
     expect(menu).toContain('Voice: 3 per minute, 3 people');
     expect(menu).toContain('Reactions: off');

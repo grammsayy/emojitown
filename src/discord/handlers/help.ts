@@ -12,13 +12,16 @@ import { xpHelp } from './xp.js';
 const ADMIN_HELP = [
   '`/admin server` Timezone, staff roles, log channel, support link, and the setup checklist',
   '`/admin game` also: set up, start, end and announce each game; Halloween visitors, items and rewards; Advent doors; content files; export',
-  '`/admin player` also: give or take candy, undo a candy transaction, correct snowball stats',
+  '`/admin player` also: give or take XP, undo a game reward, correct snowball stats',
+  '`/xp-admin settings` also: XP amounts, levels, level/multiplier/no-XP roles, leaderboards, rank cards, Import XP · `/xp-admin give`',
+  '`/pullroom admin` Pullroom on/off, category, log channel, moderators',
 ].join('\n');
 const STAFF_HELP = [
   '`/admin game` Pick a game: pause or resume it, preview any message, and that game\'s tools (e.g. send a visitor away, repost a door)',
   "`/admin player` A member's history; give, remove or wipe their items; clear a snowball warm-up; exclude or include",
-  '`/admin server` Rename candy for the season',
-  'Each opens a menu. Pick what to do and fill in the form.',
+  '`/xp-admin settings` Start or end an XP booster',
+  '`/pullroom pull` · `/pullroom end` Pull a member into a private room (Pullroom moderators)',
+  'Menus only list what you may do. Pick an action and fill in the form.',
 ].join('\n');
 
 export const helpHandlers: HandlerSet = {

@@ -48,19 +48,26 @@ describe('slash commands', () => {
 
   it('locks staff commands on Discord and leaves member commands open', () => {
     const manageGuild = PermissionFlagsBits.ManageGuild.toString();
-    for (const c of json) {
-      if (['admin'].includes(c.name)) expect(c.default_member_permissions, c.name).toBe(manageGuild);
-      else expect(c.default_member_permissions ?? null, c.name).toBeNull();
-    }
+    const expected: Record<string, string> = { admin: manageGuild, 'xp-admin': manageGuild, pullroom: PermissionFlagsBits.ModerateMembers.toString() };
+    for (const c of json) expect(c.default_member_permissions ?? null, c.name).toBe(expected[c.name] ?? null);
     // /admin is open to event staff; its menus hide admin-only actions.
     expect(levelFor('admin game')).toBe('moderator');
     expect(levelFor('admin server')).toBe('moderator');
     // Pull moderators are chosen in the bot's settings, so the handler checks them; settings need an admin.
-    expect(levelFor('pullroom pull')).toBe('member');
     expect(levelFor('pullroom admin')).toBe('admin');
-    expect(levelFor('xp add')).toBe('admin');
-    expect(levelFor('xp admin')).toBe('moderator');
+    expect(levelFor('xp-admin give')).toBe('admin');
+    expect(levelFor('xp-admin settings')).toBe('moderator');
     expect(levelFor('xp rank')).toBe('member');
+  });
+
+  it('never mixes member and staff parts in one command (Discord permissions are per command)', () => {
+    for (const c of json) {
+      const parts = keys(c);
+      const staffOnly = c.default_member_permissions !== undefined && c.default_member_permissions !== null;
+      if (staffOnly) continue; // hidden from members as a whole
+      // A command members can see must not contain anything the bot reserves for staff.
+      for (const k of parts) expect(levelFor(k), `/${k} is visible to members`).toBe('member');
+    }
   });
 
   it('keeps commands flat: no subcommand groups anywhere', () => {
@@ -68,9 +75,10 @@ describe('slash commands', () => {
   });
 
   it('has the simplified member command set, open to everyone', () => {
-    const member = commandKeys.filter((k) => levelFor(k) === 'member');
+    const open = new Set(json.filter((c) => c.default_member_permissions == null).map((c) => c.name));
+    const member = commandKeys.filter((k) => open.has(k.split(' ')[0]!) && levelFor(k) === 'member');
     expect([...member].sort()).toEqual(
-      ['advent', 'collect', 'events', 'help', 'inventory', 'leaderboard', 'pullroom end', 'pullroom pull', 'snowball join', 'snowball leave', 'stats', 'throw', 'townle guess', 'townle play', 'townle stats', 'treat', 'trick', 'upgrade', 'xp boost', 'xp leaderboard', 'xp ping', 'xp privacy', 'xp rank'].sort(),
+      ['advent', 'collect', 'events', 'help', 'inventory', 'leaderboard', 'snowball join', 'snowball leave', 'stats', 'throw', 'townle guess', 'townle play', 'townle stats', 'treat', 'trick', 'upgrade', 'xp boost', 'xp leaderboard', 'xp ping', 'xp privacy', 'xp rank'].sort(),
     );
   });
 });

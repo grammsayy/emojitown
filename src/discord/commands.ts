@@ -87,7 +87,7 @@ const BOARD_CHOICES = [
   { name: 'Most improved this week', value: 'improved' },
 ];
 
-/** XP: member parts, plus `add` (admins) and `admin` (the staff menu). The bot checks those two itself. */
+/** XP for members only. Staff tools are in /xp-admin, so Discord's Integrations page can hide them separately. */
 const xpCommand = command('xp', 'XP and levels: your rank, leaderboards, boosters')
   .addSubcommand((s) =>
     s
@@ -116,18 +116,28 @@ const xpCommand = command('xp', 'XP and levels: your rank, leaderboards, booster
       .setDescription('Show or hide yourself on XP leaderboards')
       .addStringOption((o) => o.setName('leaderboard').setDescription('Hide or show').setRequired(true).addChoices({ name: 'Hide me', value: 'hide' }, { name: 'Show me', value: 'show' })),
   )
+;
+
+/** XP staff tools. Hidden from members; give staff access in Server Settings → Integrations. */
+const xpAdminCommand = command('xp-admin', 'Staff: XP settings, roles, boosters and giving XP')
+  .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+  .addSubcommand((s) => s.setName('settings').setDescription('XP settings, level/multiplier/no-XP roles, boosters, leaderboards, rank cards, import'))
   .addSubcommand((s) =>
     s
-      .setName('add')
-      .setDescription('Staff: give or take XP (admins)')
+      .setName('give')
+      .setDescription('Give or take XP (admins)')
       .addUserOption((o) => o.setName('member').setDescription('Who').setRequired(true))
       .addIntegerOption((o) => o.setName('amount').setDescription('XP to give; negative takes it away').setRequired(true).setMinValue(-1_000_000).setMaxValue(1_000_000))
       .addStringOption((o) => o.setName('reason').setDescription('Saved in the staff log').setRequired(true).setMaxLength(300)),
-  )
-  .addSubcommand((s) => s.setName('admin').setDescription('Staff: XP settings, level and multiplier roles, boosters, rank cards'));
+  );
 
-/** Pullroom: visible to everyone (moderators are chosen in the bot's own settings, not by Discord permissions); the bot checks who may use it. */
-const pullroomCommand = command('pullroom', 'Pull a member into a private room with staff')
+/**
+ * Pullroom is a moderation tool: hidden from members, visible by default to
+ * anyone with Timeout Members. Give other mod roles access in Integrations.
+ * The bot also checks its own list of Pullroom moderators.
+ */
+const pullroomCommand = command('pullroom', 'Staff: pull a member into a private room')
+  .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
   .addSubcommand((s) =>
     s
       .setName('pull')
@@ -180,9 +190,9 @@ const adminCommand = command('admin', 'Staff tools: server settings, each game, 
   .addSubcommand((s) => s.setName('player').setDescription("Help or correct one member: items, candy, history, access"));
 
 export const ADMIN_COMMANDS: string[] = [];
-export const STAFF_COMMANDS = ['admin'];
+export const STAFF_COMMANDS = ['admin', 'xp-admin'];
 
-const staffCommands = [adminCommand, pullroomCommand];
+const staffCommands = [adminCommand, xpAdminCommand, pullroomCommand];
 
 export const GAME_COMMANDS: Record<'snowball' | 'halloween' | 'advent', SlashCommandBuilder[]> = {
   snowball: snowballCommands as SlashCommandBuilder[],
@@ -214,7 +224,7 @@ export function commandsFor(liveGames: Iterable<'snowball' | 'halloween' | 'adve
  * also holds if a server changes those defaults.
  */
 /** Subcommands that need more than their command does. */
-const SUB_LEVELS: Record<string, Level> = { 'pullroom admin': 'admin', 'xp add': 'admin', 'xp admin': 'moderator' };
+const SUB_LEVELS: Record<string, Level> = { 'pullroom admin': 'admin', 'xp-admin give': 'admin' };
 
 export function levelFor(key: string): Level {
   if (SUB_LEVELS[key]) return SUB_LEVELS[key];

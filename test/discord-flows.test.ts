@@ -353,7 +353,7 @@ describe('command visibility follows which games are live', () => {
   it('shows only the live game’s commands, and reports when they appear or disappear', async () => {
     const w = new World('2026-10-05T12:00:00Z');
     await w.tick();
-    expect(w.registered).toEqual(['admin', 'events', 'help', 'leaderboard', 'pullroom', 'xp']);
+    expect(w.registered).toEqual(['admin', 'events', 'help', 'leaderboard', 'pullroom', 'xp', 'xp-admin']);
 
     const setup = await w.staff('owner', 'season halloween', { channel: 'spooky' });
     expect(text(setup)).toContain('**Member commands:** now showing /inventory, /treat, /trick');

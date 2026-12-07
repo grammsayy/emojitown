@@ -118,16 +118,19 @@ actions they may use.
   Correct snowball stats          (asks to confirm)                                           admins
 ```
 
-Two features have their own staff commands, so it's always clear what a setting belongs to:
+Two features have their own staff commands. Discord's **Server Settings → Integrations** page controls who can see
+each command (not each subcommand), so every staff command is separate from the member commands and hidden from
+members by default: `/admin` and `/xp-admin` need Manage Server, `/pullroom` needs Timeout Members. Give your staff
+roles access to them there. Member commands (`/xp`, `/townle`, `/upgrade`, …) contain nothing staff-only.
 
 ```
-/xp admin   (event staff; admins see everything)
+/xp-admin settings   (event staff; admins see everything)
   XP per activity                 Messages, voice, reactions, Super Reactions, GIFs: amount and wait  admins
   Levels and game XP              XP per level and how it grows, game win XP, announcement channel    admins
   Level roles · No-XP roles · Multiplier roles · Multiplier rules                                     admins
   Start a booster · End a booster
   Leaderboard settings · Reset a leaderboard · Rank card style                                        admins
-/xp add <member> <amount> <reason>   (admins) Give or take XP
+/xp-admin give <member> <amount> <reason>   (admins) Give or take XP
 
 /pullroom pull <member> [reason]     (Pullroom moderators and admins)
 /pullroom end [member]               In the room, or pick the member
@@ -170,7 +173,7 @@ with a big **🎯 HIT!** or **💨 Miss…** heading.
 - **Leaderboards:** all time, this week, this month, voice, game wins, reactions, GIFs and most improved. Each
   shows how many places members moved. Weeks start on a chosen weekday (server timezone). Members can hide
   themselves, and staff can leave roles off.
-- **Importing from another bot (e.g. Arcane):** use `/xp admin` → **Import XP**. Upload a .txt of your Arcane
+- **Importing from another bot (e.g. Arcane):** use `/xp-admin settings` → **Import XP**. Upload a .txt of your Arcane
   leaderboard page (open it, scroll until everyone is loaded, select all, copy, paste into a text file), a CSV
   (`name or user ID, level, xp`) or JSON. Members keep their **level** (recommended, because Arcane shows rounded
   XP like 232.7K and counts levels differently) or their **XP**. Names are matched to members, and you see a

@@ -290,7 +290,7 @@ function boostView(bot: Bot, guildId: string, userId: string, channelId: string,
   );
 }
 
-// ── Staff menu: /xp admin ───────────────────────────────────────────
+// ── Staff menu: /xp-admin settings ───────────────────────────────────────────
 
 function sourceText(src: EarnSource, s: XpSettings): string {
   const c = s.sources[src];
@@ -797,7 +797,7 @@ export const xpHandlers: HandlerSet = {
       setMemberPrefs(bot.ctx, i.guildId, i.user.id, { hidden: hide });
       await reply(i, hide ? "🙈 You're hidden from XP leaderboards. You still earn XP and can see your own rank." : "👀 You're back on XP leaderboards.");
     },
-    'xp add': async (bot, i) => {
+    'xp-admin give': async (bot, i) => {
       const user = i.options.getUser('member', true);
       const r = adjustXp(bot.ctx, i.guildId, user.id, i.options.getInteger('amount', true), i.user.id, i.options.getString('reason', true));
       await reply(i, `${r.amount > 0 ? 'Gave' : 'Took'} **${n(Math.abs(r.amount))} XP** ${r.amount > 0 ? 'to' : 'from'} ${memberName(bot, i.guildId, user.id)}. They're now level **${r.levelAfter}** with ${n(totalXp(bot.ctx, i.guildId, user.id))} XP.`);

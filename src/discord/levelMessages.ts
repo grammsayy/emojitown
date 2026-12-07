@@ -1,6 +1,6 @@
 // Level-up messages, themed after the member's closest level role (the
 // highest one they've reached). Staff can write their own message per level
-// role in /xp admin → Level roles; otherwise a built-in theme is used when
+// role in /xp-admin settings → Level roles; otherwise a built-in theme is used when
 // the role's name matches one below, and a plain message when it doesn't.
 
 interface Theme {

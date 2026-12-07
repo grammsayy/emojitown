@@ -653,7 +653,7 @@ const LIB: Record<'settings' | 'season' | 'visitor' | 'player', Panel> = {
       {
         id: 'candy',
         label: 'Give or take XP (admins)',
-        description: 'A negative amount takes XP away (same as /xp add)',
+        description: 'A negative amount takes XP away (same as /xp-admin give)',
         emoji: '⭐',
         level: 'admin',
         fields: () => [memberField, { kind: 'number', id: 'amount', label: 'Amount', description: 'e.g. 25 or -10', min: -1000000, max: 1000000, required: true }, reasonField],
@@ -855,8 +855,8 @@ async function panelMessage(bot: Bot, guild: Guild, member: GuildMember, panel: 
 /** `/admin server`, `/admin game <game>`, `/admin player`: the menu. */
 export async function openPanel(bot: Bot, i: ChatInput) {
   const sub = i.options.getSubcommand(false);
-  // `/admin server|game|player`, or a feature's own `/<feature> admin` (e.g. /pullroom admin, /xp admin).
-  const key = i.commandName !== 'admin' ? i.commandName : sub === 'game' ? i.options.getString('game', true) : (sub ?? i.commandName);
+  // `/admin server|game|player`, `/pullroom admin`, or `/xp-admin settings`.
+  const key = i.commandName === 'xp-admin' ? 'xp' : i.commandName !== 'admin' ? i.commandName : sub === 'game' ? i.options.getString('game', true) : (sub ?? i.commandName);
   const panel = PANELS[key];
   if (!panel) throw new UserError('That menu no longer exists. Run `/admin` again.');
   await reply(i, await panelMessage(bot, i.guild, i.member, panel));
@@ -1088,7 +1088,7 @@ export const panelHandlers: HandlerSet = {
     'admin game': openPanel,
     'admin player': openPanel,
     'pullroom admin': openPanel,
-    'xp admin': openPanel,
+    'xp-admin settings': openPanel,
   },
   components: {
     // Menu pick: `panel|<panel>` with the action as the selected value.
