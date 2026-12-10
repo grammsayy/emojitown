@@ -35,13 +35,15 @@ import {
   recordReaction,
   recordThreadStart,
   recordVoice,
+  recountReplies,
   seedMember,
+  setReactionCount,
   updateInsightsSettings,
 } from '../../domain/insights/store.js';
 import { paginate } from '../../domain/ranking.js';
 import { askConfirm, reply, type ChatInput, type HandlerSet } from '../interaction.js';
 import type { Panel } from '../panels.js';
-import { fetchTextChannel, isModerator, memberName, type Bot } from '../runtime.js';
+import { fetchTextChannel, isModerator, memberName, postToLogs, type Bot } from '../runtime.js';
 import { button, cid, COLORS, embed, field, row, truncate } from '../ui.js';
 import { hasGif } from './xp.js';
 
@@ -107,6 +109,10 @@ export function messageFlags(m: Pick<Message, 'content' | 'attachments' | 'embed
 
 export function onInsightsMessage(bot: Bot, m: Message<true>): void {
   if (!tracked(bot, m.guild, m.channel)) return;
+  ingest(bot, m);
+}
+
+function ingest(bot: Bot, m: Message<true>): void {
   const inThread = m.channel.isThread();
   recordMessage(bot.ctx, {
     guildId: m.guildId,
@@ -211,6 +217,109 @@ async function weeklyReport(bot: Bot, guild: Guild, force = false): Promise<bool
   const files = heatmapFile(heatmap(bot.ctx, guild.id, 7, 'messages'));
   await channel.send({ content: '📊 **Weekly Insights report** (last 7 days)', embeds: [overviewEmbed(bot, guild, 7), tipsEmbed(bot, guild, 30)], files, allowedMentions: { parse: [] } });
   return true;
+}
+
+// ── Importing earlier messages ──────────────────────────────────────
+
+/** Days an import reaches back: 30, or less if detail isn't kept that long. */
+export const BACKFILL_DAYS = 30;
+
+type HistoryChannel = GuildBasedChannel & {
+  messages: { fetch(o: { limit: number; before?: string }): Promise<Map<string, Message<true>>> };
+};
+
+/** Channels and threads an import reads: recorded ones the bot can read history in. */
+async function historyChannels(bot: Bot, guild: Guild, since: number): Promise<{ channels: HistoryChannel[]; threads: HistoryChannel[] }> {
+  const me = guild.members.me;
+  const readable = (c: GuildBasedChannel) =>
+    'messages' in c && (!me || !('permissionsFor' in c) || !!c.permissionsFor(me)?.has(PermissionFlagsBits.ViewChannel | PermissionFlagsBits.ReadMessageHistory)) && tracked(bot, guild, c);
+  const channels = [...guild.channels.cache.values()].filter((c) => !c.isThread() && readable(c)) as HistoryChannel[];
+  const threads = new Map<string, HistoryChannel>();
+  const active = await Promise.resolve()
+    .then(() => guild.channels.fetchActiveThreads())
+    .catch(() => null);
+  for (const t of active?.threads.values() ?? []) if (readable(t)) threads.set(t.id, t as unknown as HistoryChannel);
+  // Archived public threads of each text, announcement and forum channel, newest first, until older than the window.
+  for (const c of guild.channels.cache.values()) {
+    if (c.isThread() || !('threads' in c) || !tracked(bot, guild, c)) continue;
+    let before: string | undefined;
+    for (let page = 0; page < 20; page++) {
+      const res = await (c.threads as unknown as { fetchArchived(o: { type: 'public'; limit: number; before?: string }): Promise<{ threads: Map<string, GuildBasedChannel & { archiveTimestamp: number | null }>; hasMore: boolean }> })
+        .fetchArchived({ type: 'public', limit: 100, before })
+        .catch(() => null);
+      if (!res) break;
+      const list = [...res.threads.values()];
+      for (const t of list) if ((t.archiveTimestamp ?? 0) >= since && readable(t)) threads.set(t.id, t as unknown as HistoryChannel);
+      if (!res.hasMore || !list.length || (list.at(-1)!.archiveTimestamp ?? 0) < since) break;
+      before = list.at(-1)!.id;
+    }
+  }
+  return { channels, threads: [...threads.values()] };
+}
+
+/** Every message in a channel since a time (oldest first). */
+async function history(c: HistoryChannel, since: number): Promise<Message<true>[]> {
+  const out: Message<true>[] = [];
+  let before: string | undefined;
+  for (;;) {
+    const batch = [...(await c.messages.fetch({ limit: 100, before }).catch(() => new Map<string, Message<true>>())).values()];
+    if (!batch.length) break;
+    for (const m of batch) if (m.createdTimestamp >= since) out.push(m);
+    const oldest = batch.reduce((a, b) => (a.createdTimestamp < b.createdTimestamp ? a : b));
+    if (batch.length < 100 || oldest.createdTimestamp < since) break;
+    before = oldest.id;
+  }
+  return out.sort((a, b) => a.createdTimestamp - b.createdTimestamp);
+}
+
+function reactionTotal(m: Message<true>): number {
+  // Every reaction on the message, minus the bot's own. (Who reacted isn't fetched: that would take a request per emoji.)
+  return [...(m.reactions?.cache.values() ?? [])].reduce((a, r) => a + (r.count ?? 0) - (r.me ? 1 : 0), 0);
+}
+
+const backfilling = new Set<string>();
+
+/**
+ * Imports the last 30 days of messages from the channels Insights records:
+ * the same details live recording keeps (never the text), opted-out members
+ * without their name. Safe to run alongside live recording; anything already
+ * recorded is skipped. Reports to the staff log.
+ */
+export async function backfillInsights(bot: Bot, guild: Guild, actorId: string): Promise<{ messages: number; channels: number; threads: number }> {
+  if (backfilling.has(guild.id)) throw new UserError('An import is already running.');
+  backfilling.add(guild.id);
+  const s = getInsightsSettings(bot.ctx, guild.id);
+  const since = bot.ctx.now() - Math.min(BACKFILL_DAYS, s.retentionDays) * DAY;
+  updateInsightsSettings(bot.ctx, guild.id, { backfill: { status: 'running', at: bot.ctx.now(), since } });
+  try {
+    const { channels, threads } = await historyChannels(bot, guild, since);
+    let count = 0;
+    // Channels first, then threads, each oldest first, so a reply's original is there before it.
+    for (const group of [channels, threads]) {
+      const all: Message<true>[] = [];
+      for (const c of group) all.push(...(await history(c, since)));
+      all.sort((a, b) => a.createdTimestamp - b.createdTimestamp);
+      for (const m of all) {
+        if (m.author?.bot || m.webhookId || m.system) continue;
+        ingest(bot, m);
+        setReactionCount(bot.ctx, guild.id, m.id, reactionTotal(m));
+        count++;
+      }
+    }
+    recountReplies(bot.ctx, guild.id, since);
+    const cur = getInsightsSettings(bot.ctx, guild.id);
+    updateInsightsSettings(bot.ctx, guild.id, {
+      backfill: { status: 'done', at: bot.ctx.now(), messages: count, since },
+      trackingSince: Math.min(cur.trackingSince ?? bot.ctx.now(), since),
+    });
+    audit(bot.ctx, { guildId: guild.id, actorId, action: 'insights.import', after: { messages: count, channels: channels.length, threads: threads.length, days: Math.round((bot.ctx.now() - since) / DAY) } });
+    return { messages: count, channels: channels.length, threads: threads.length };
+  } catch (err) {
+    updateInsightsSettings(bot.ctx, guild.id, { backfill: null });
+    throw err;
+  } finally {
+    backfilling.delete(guild.id);
+  }
 }
 
 // ── Reports ─────────────────────────────────────────────────────────
@@ -344,6 +453,7 @@ export const insightsPanel: Panel = {
       field('Channels', `${s.publicOnly ? 'Public channels only' : 'All channels the bot can see'}${s.excludedChannels.length ? `, except ${s.excludedChannels.map((c) => `<#${c}>`).join(' ')}` : ''}`, true),
       field('Detail kept for', `${s.retentionDays} days (daily totals after that)`, true),
       field('Recording since', s.trackingSince ? `<t:${Math.floor(s.trackingSince / 1000)}:D>` : 'not yet', true),
+      field('Earlier messages', s.backfill?.status === 'done' ? `Imported (${n(s.backfill.messages ?? 0)} messages)` : s.backfill?.status === 'running' ? 'Importing now…' : 'Not imported: **Import the last 30 days**', true),
     );
   },
   actions: [
@@ -402,6 +512,35 @@ export const insightsPanel: Panel = {
         const ids = (i.options as unknown as { getIds(n: string): string[] | null }).getIds('channels') ?? [];
         updateInsightsSettings(bot.ctx, i.guildId, { excludedChannels: ids }, i.user.id);
         await reply(i, ids.length ? `🙈 Not recorded from now on: ${ids.map((c) => `<#${c}>`).join(' ')}` : 'Every channel is recorded again (within the channel setting).');
+      },
+    },
+    {
+      id: 'import',
+      label: 'Import the last 30 days',
+      description: 'One time: fill the reports from earlier messages. Shows what it will read first',
+      emoji: '⏪',
+      level: 'admin',
+      run: async (bot, i) => {
+        const s = getInsightsSettings(bot.ctx, i.guildId);
+        if (!s.enabled) throw new UserError('Turn Insights on first (**Settings**).');
+        if (s.backfill?.status === 'done') {
+          throw new UserError(`The last ${BACKFILL_DAYS} days were already imported on <t:${Math.floor(s.backfill.at / 1000)}:D> (${n(s.backfill.messages ?? 0)} messages). Everything since is recorded live.`);
+        }
+        const since = bot.ctx.now() - Math.min(BACKFILL_DAYS, s.retentionDays) * DAY;
+        const { channels, threads } = await historyChannels(bot, i.guild, since);
+        if (!channels.length) throw new UserError("There are no channels to read: Insights doesn't record any channel the bot can read history in.");
+        const list = channels.map((c) => `<#${c.id}>`).join(' ');
+        await askConfirm(
+          bot,
+          i,
+          'insights.import',
+          {},
+          embed(COLORS.staff, `Import the last ${Math.round((bot.ctx.now() - since) / DAY)} days?`, `The bot reads the message history of these channels (plus ${threads.length} thread${threads.length === 1 ? '' : 's'}) and records the same details as live recording: when, where, who, what kind of post, replies and reactions. **Message text is not stored.** Members who opted out are recorded without their name.`).addFields(
+            field(`Channels (${channels.length})`, truncate(list, 1024)),
+            field('Not available from history', 'Voice time, members who already left, which invite people used, and who reacted (only how many). Those count from the day Insights was switched on.'),
+            field('How long', 'A few minutes for most servers. It runs in the background and posts in the staff log when done. You can only do this once.'),
+          ),
+        );
       },
     },
     {
@@ -537,6 +676,23 @@ export const insightsHandlers: HandlerSet = {
     },
   },
   confirms: {
+    'insights.import': {
+      level: 'admin',
+      run: async (bot, i) => {
+        const guild = i.guild;
+        void backfillInsights(bot, guild, i.user.id)
+          .then((r) =>
+            postToLogs(bot, guild.id, {
+              embeds: [embed(COLORS.hit, '⏪ Insights import finished', `Imported **${n(r.messages)}** messages from ${r.channels} channels and ${r.threads} threads. \`/insights\` reports now include the last ${BACKFILL_DAYS} days.`)],
+            }),
+          )
+          .catch((err) => {
+            console.error(`[${guild.id}] insights import failed`, err);
+            return postToLogs(bot, guild.id, { embeds: [embed(COLORS.warn, '⏪ Insights import stopped', `${err instanceof UserError ? err.message : 'Something went wrong.'} Nothing is lost; you can run it again from \`/insights settings\`.`)] });
+          });
+        return `⏪ Import started. It runs in the background; the staff log gets a message when it's done.`;
+      },
+    },
     'insights.delete-me': {
       level: 'member',
       run: async (bot, i) => {

@@ -19,6 +19,10 @@ The bot doesn't store your messages' text. The only exceptions are Pullroom tran
 Townle. It never reads DMs, never sells or shares data with anyone, never uses data for advertising, and never uses
 it to train AI.
 
+**Earlier messages:** staff can import the last 30 days once, when Insights is first set up. The bot then reads
+message history in the same channels and records the same details listed above, never the text. Members who
+opted out are recorded without their name.
+
 ## How long it's kept
 
 - **Insights:** detailed records are kept for 90 days by default (staff can choose 7 to 365). After that only daily

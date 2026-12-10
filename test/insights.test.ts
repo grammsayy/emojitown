@@ -18,6 +18,7 @@ import {
 } from '../src/domain/insights/store.js';
 import { messageFlags, onInsightsMessage } from '../src/discord/handlers/insights.js';
 import { text, World } from './fake-discord.js';
+import { addChannel } from '../src/domain/config.js';
 import { GUILD } from './helpers.js';
 
 let seq = 0;
@@ -244,5 +245,72 @@ describe('Insights: reports', () => {
     expect(text(await w.command('bob', 'mydata view'))).toContain('1 message records');
     expect(text(await w.command('bob', 'mydata opt-out'))).toContain('no longer show you by name');
     expect(text(await w.command('owner', 'insights members', { days: 7 }))).not.toContain('**Bob**');
+  });
+});
+
+describe('Insights: importing the last 30 days', () => {
+  /** A channel with a message history the bot can page through (newest first, 100 at a time). */
+  function withHistory(w: World, channelId: string, msgs: { id: string; author: string; at: string; content?: string; replyTo?: string; reactions?: number; bot?: boolean }[]) {
+    const ch = w.channels.get(channelId);
+    const list = msgs
+      .map((m) => ({
+        id: m.id,
+        guild: w.guild,
+        guildId: GUILD,
+        channel: ch,
+        channelId,
+        author: { id: m.author, bot: !!m.bot },
+        member: w.members.get(m.author) ?? null,
+        createdTimestamp: Date.parse(m.at),
+        content: m.content ?? 'hello',
+        attachments: new Map(),
+        embeds: [],
+        stickers: new Map(),
+        poll: null,
+        mentions: { users: new Map(), roles: new Map(), everyone: false },
+        reference: m.replyTo ? { messageId: m.replyTo, guildId: GUILD } : null,
+        reactions: { cache: new Map(m.reactions ? [['👍', { count: m.reactions, me: false }]] : []) },
+      }))
+      .sort((a, b) => b.createdTimestamp - a.createdTimestamp);
+    ch.messages = {
+      fetch: async (o: { limit: number; before?: string }) => {
+        const from = o.before ? list.findIndex((m) => m.id === o.before) + 1 : 0;
+        return new Map(list.slice(from, from + o.limit).map((m) => [m.id, m]));
+      },
+    };
+  }
+
+  it('imports earlier messages with replies and reactions, skips what is older or already recorded, and only once', async () => {
+    const w = new World('2026-12-10T12:00:00Z');
+    addChannel(w.ctx, GUILD, 'logs', 'logs');
+    w.guild.channels.fetchActiveThreads = async () => ({ threads: new Map() });
+    for (const id of ['snow', 'spooky', 'advent', 'logs']) w.channels.get(id).messages = { fetch: async () => new Map() };
+    const many = Array.from({ length: 150 }, (_, k) => ({ id: `h${k}`, author: k % 2 ? 'bob' : 'carol', at: new Date(Date.parse('2026-11-20T10:00:00Z') + k * 60_000).toISOString() }));
+    withHistory(w, 'general', [
+      { id: 'old', author: 'alice', at: '2026-10-01T10:00:00Z' }, // older than 30 days
+      { id: 'q', author: 'alice', at: '2026-11-25T10:00:00Z', content: 'who wants a game night?', reactions: 3 },
+      { id: 'r1', author: 'bob', at: '2026-11-25T10:07:00Z', replyTo: 'q' },
+      { id: 'botmsg', author: 'bot', at: '2026-11-25T10:08:00Z', bot: true },
+      ...many,
+    ]);
+    // A live reply recorded before its original was imported still counts afterwards.
+    msg(w, { messageId: 'live', authorId: 'carol', replyTo: 'q' });
+    const ask = await w.action('owner', 'insights', 'import');
+    expect(text(ask)).toContain('Message text is not stored');
+    await w.button('owner', (await import('./fake-discord.js')).findCustomId(ask.at(-1)!.payload, 'cf|')!);
+    await new Promise((r) => setTimeout(r, 20)); // runs in the background
+    const q = row(w, 'q');
+    expect(q).toMatchObject({ replies: 2, reactions: 3 });
+    expect(q.first_reply_at - q.created_at).toBe(7 * 60_000);
+    expect(q.flags & FLAG.QUESTION).toBeTruthy();
+    expect(row(w, 'old')).toBeUndefined();
+    expect(row(w, 'botmsg')).toBeUndefined();
+    expect((w.ctx.db.prepare("SELECT COUNT(*) n FROM ins_messages WHERE message_id LIKE 'h%'").get() as { n: number }).n).toBe(150);
+    expect(JSON.stringify(w.ctx.db.prepare('SELECT * FROM ins_messages').all())).not.toContain('game night');
+    expect(getInsightsSettings(w.ctx, GUILD).backfill).toMatchObject({ status: 'done', messages: 152 });
+    expect(getInsightsSettings(w.ctx, GUILD).trackingSince).toBeLessThanOrEqual(Date.parse('2026-11-10T12:00:00Z'));
+    expect(text(w.sent.filter((s) => s.channelId === 'logs'))).toContain('import finished');
+    expect(text(await w.action('owner', 'insights', 'import'))).toContain('already imported');
+    expect(text(await w.action('mod', 'insights', 'import'))).toContain('Only server administrators');
   });
 });

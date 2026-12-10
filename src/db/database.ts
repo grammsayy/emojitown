@@ -744,6 +744,10 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (guild_id, day)
   );
   `,
+  `
+  -- Insights: the thread a message was posted in (its starter message), so replies can be recounted after an import.
+  ALTER TABLE ins_messages ADD COLUMN thread_of TEXT;
+  `,
 ];
 
 export function migrate(db: DB): void {

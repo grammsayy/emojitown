@@ -46,6 +46,8 @@ export interface InsightsSettings {
   lastRollupDay: string | null;
   /** When recording began. */
   trackingSince: number | null;
+  /** The one-time import of earlier messages: when it finished (or started, while running). */
+  backfill: { status: 'running' | 'done'; at: number; messages?: number; since?: number } | null;
 }
 
 const DEFAULTS: InsightsSettings = {
@@ -58,6 +60,7 @@ const DEFAULTS: InsightsSettings = {
   retentionDays: 90,
   lastRollupDay: null,
   trackingSince: null,
+  backfill: null,
 };
 
 export function getInsightsSettings(ctx: Ctx, guildId: string): InsightsSettings {
@@ -119,10 +122,10 @@ export function recordMessage(ctx: Ctx, m: MessageIn): void {
     const author = isOptedOut(ctx, m.guildId, m.authorId) ? null : m.authorId;
     const inserted = ctx.db
       .prepare(
-        `INSERT OR IGNORE INTO ins_messages (guild_id, message_id, channel_id, in_thread, author_id, is_staff, created_at, flags, length, reply_to)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT OR IGNORE INTO ins_messages (guild_id, message_id, channel_id, in_thread, author_id, is_staff, created_at, flags, length, reply_to, thread_of)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(m.guildId, m.messageId, m.channelId, m.inThread ? 1 : 0, author, m.isStaff ? 1 : 0, m.createdAt, m.flags | (m.replyTo ? FLAG.REPLY : 0), m.length, m.replyTo).changes;
+      .run(m.guildId, m.messageId, m.channelId, m.inThread ? 1 : 0, author, m.isStaff ? 1 : 0, m.createdAt, m.flags | (m.replyTo ? FLAG.REPLY : 0), m.length, m.replyTo, m.threadStarter).changes;
     if (!inserted) return;
     for (const parent of [m.replyTo, m.threadStarter]) {
       if (!parent || parent === m.messageId) continue;
@@ -142,6 +145,35 @@ export function recordMessage(ctx: Ctx, m: MessageIn): void {
       )
       .run(m.guildId, m.authorId, m.createdAt);
   });
+}
+
+/** Sets a message's reaction count directly (used when importing earlier messages). */
+export function setReactionCount(ctx: Ctx, guildId: string, messageId: string, count: number): void {
+  ctx.db.prepare('UPDATE ins_messages SET reactions = ? WHERE guild_id = ? AND message_id = ?').run(Math.max(0, count), guildId, messageId);
+}
+
+/**
+ * Recounts replies, first-reply times and "started a thread" for messages
+ * since a time, from the stored messages. Run after an import, so replies
+ * recorded before their original was imported are counted too. A message
+ * counts once: as a reply to what it replies to, or else to its thread's start.
+ * Replies to yourself don't count.
+ */
+export function recountReplies(ctx: Ctx, guildId: string, since: number): void {
+  ctx.db
+    .prepare(
+      `UPDATE ins_messages AS p SET
+         replies = (SELECT COUNT(*) FROM ins_messages c WHERE c.guild_id = p.guild_id
+           AND (c.reply_to = p.message_id OR (c.reply_to IS NULL AND c.thread_of = p.message_id))
+           AND (p.author_id IS NULL OR c.author_id IS NULL OR c.author_id != p.author_id)),
+         first_reply_at = (SELECT MIN(c.created_at) FROM ins_messages c WHERE c.guild_id = p.guild_id
+           AND (c.reply_to = p.message_id OR (c.reply_to IS NULL AND c.thread_of = p.message_id))
+           AND (p.author_id IS NULL OR c.author_id IS NULL OR c.author_id != p.author_id)),
+         flags = CASE WHEN EXISTS (SELECT 1 FROM ins_messages c WHERE c.guild_id = p.guild_id AND c.thread_of = p.message_id)
+           THEN p.flags | ${FLAG.THREAD} ELSE p.flags END
+       WHERE p.guild_id = ? AND p.created_at >= ?`,
+    )
+    .run(guildId, since);
 }
 
 /** A thread was started on a message. */

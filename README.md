@@ -165,10 +165,12 @@ with a big **🎯 HIT!** or **💨 Miss…** heading.
 | `channels [days]` | Messages, people and answer rate per channel, with trends and quiet channels |
 | `growth [days]` | Joins, leaves, how many newcomers post in their first week, 30-day retention, and joins per invite |
 | `games [days]` | Players per game |
+| `settings` → **Import the last 30 days** | One time (admins): reads message history in recorded channels and fills the reports. Same details as live recording, never the text. Voice, members who left, invites and who reacted can't be read from history |
 | `report` / `settings` | Post the weekly report now / on-off, weekly report channel and day, public channels only, channels to leave out, how long detail is kept, privacy requests |
 
 **How it stays within Discord's rules:**
-- **Live recording only:** activity is counted as it happens, never by reading old history.
+- **Live recording, plus one import:** activity is counted as it happens. Admins can import the last 30 days once,
+  through Discord's normal message history, in the same channels and with the same details.
 - **No message text:** only when, where, who and what kind of post.
 - **Only staff see per-member stats.** Members can see their data (`/mydata view`), leave named stats
   (`/mydata opt-out`) or delete it (`/mydata delete`).
