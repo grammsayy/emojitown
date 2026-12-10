@@ -153,7 +153,68 @@ const pullroomCommand = command('pullroom', 'Staff: pull a member into a private
   )
   .addSubcommand((s) => s.setName('admin').setDescription('Pullroom settings: on/off, category, log channel, moderators'));
 
+const DAYS_OPTION = [
+  { name: 'Last 7 days', value: 7 },
+  { name: 'Last 30 days', value: 30 },
+  { name: 'Last 90 days', value: 90 },
+];
+
+/** Server analytics for staff. Hidden from members; give staff access in Integrations. */
+const insightsCommand = command('insights', 'Staff: server analytics: peak hours, active members, what sparks engagement')
+  .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+  .addSubcommand((s) => s.setName('overview').setDescription('The headline numbers, trends and suggestions').addIntegerOption((o) => o.setName('days').setDescription('Period (default 30 days)').addChoices(...DAYS_OPTION)))
+  .addSubcommand((s) =>
+    s
+      .setName('peak')
+      .setDescription('When the server is busiest, and the best times to post')
+      .addIntegerOption((o) => o.setName('days').setDescription('Period (default 30 days)').addChoices(...DAYS_OPTION))
+      .addStringOption((o) =>
+        o
+          .setName('measure')
+          .setDescription('What to count (default messages)')
+          .addChoices({ name: 'Messages', value: 'messages' }, { name: 'Members chatting', value: 'members' }, { name: 'Voice minutes', value: 'voice' }),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('members')
+      .setDescription('The most active members')
+      .addIntegerOption((o) => o.setName('days').setDescription('Period (default 30 days)').addChoices(...DAYS_OPTION))
+      .addStringOption((o) =>
+        o
+          .setName('sort')
+          .setDescription('Rank by (default messages)')
+          .addChoices(
+            { name: 'Messages', value: 'messages' },
+            { name: 'Voice time', value: 'voice' },
+            { name: 'Reactions received', value: 'reactions-received' },
+            { name: 'Replies received', value: 'replies-received' },
+            { name: 'Reactions given', value: 'reactions-given' },
+          ),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('content')
+      .setDescription('Which kinds of posts get the most replies and reactions')
+      .addIntegerOption((o) => o.setName('days').setDescription('Period (default 30 days)').addChoices(...DAYS_OPTION))
+      .addChannelOption((o) => o.setName('channel').setDescription('Only this channel (default: all)')),
+  )
+  .addSubcommand((s) => s.setName('channels').setDescription('Busiest and quietest channels, with trends').addIntegerOption((o) => o.setName('days').setDescription('Period (default 30 days)').addChoices(...DAYS_OPTION)))
+  .addSubcommand((s) => s.setName('growth').setDescription('Joins, leaves, newcomers who stick around, invites').addIntegerOption((o) => o.setName('days').setDescription('Period (default 30 days)').addChoices(...DAYS_OPTION)))
+  .addSubcommand((s) => s.setName('games').setDescription('How many people play each game').addIntegerOption((o) => o.setName('days').setDescription('Period (default 30 days)').addChoices(...DAYS_OPTION)))
+  .addSubcommand((s) => s.setName('report').setDescription('Post the weekly report now'))
+  .addSubcommand((s) => s.setName('settings').setDescription('Insights settings: on/off, weekly report, channels, privacy requests'));
+
+/** Members' own data controls (Insights). */
+const mydataCommand = command('mydata', 'See or control what the bot records about you')
+  .addSubcommand((s) => s.setName('view').setDescription('What the bot has recorded about you'))
+  .addSubcommand((s) => s.setName('opt-out').setDescription("Don't show me by name in staff statistics"))
+  .addSubcommand((s) => s.setName('opt-in').setDescription('Count me by name in staff statistics again'))
+  .addSubcommand((s) => s.setName('delete').setDescription('Delete everything the statistics hold about me'));
+
 const sharedCommands = [
+  mydataCommand,
   xpCommand,
   command('leaderboard', 'Standings for a game or for candy')
     .addStringOption((o) =>
@@ -190,9 +251,9 @@ const adminCommand = command('admin', 'Staff tools: server settings, each game, 
   .addSubcommand((s) => s.setName('player').setDescription("Help or correct one member: items, candy, history, access"));
 
 export const ADMIN_COMMANDS: string[] = [];
-export const STAFF_COMMANDS = ['admin', 'xp-admin'];
+export const STAFF_COMMANDS = ['admin', 'xp-admin', 'insights'];
 
-const staffCommands = [adminCommand, xpAdminCommand, pullroomCommand];
+const staffCommands = [adminCommand, xpAdminCommand, pullroomCommand, insightsCommand];
 
 export const GAME_COMMANDS: Record<'snowball' | 'halloween' | 'advent', SlashCommandBuilder[]> = {
   snowball: snowballCommands as SlashCommandBuilder[],

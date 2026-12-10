@@ -11,6 +11,8 @@ import { inviteUrl, route } from './discord/router.js';
 import { auditLogger, syncChampionRole, type Bot } from './discord/runtime.js';
 import { startScheduler } from './discord/scheduler.js';
 import { onMessageXp, onReactionXp } from './discord/handlers/xp.js';
+import { cacheInvites, onInsightsDelete, onInsightsJoin, onInsightsLeave, onInsightsMessage, onInsightsReaction, onInsightsThread } from './discord/handlers/insights.js';
+import { forgetGuild } from './domain/insights/store.js';
 import { setMemberRoles } from './domain/xp.js';
 import { endPull, hideNewChannel } from './discord/handlers/pullroom.js';
 import { activePullByRoom, activePullFor } from './domain/pullroom.js';
@@ -45,6 +47,8 @@ function makeClient(withContent: boolean): Client {
       GatewayIntentBits.GuildVoiceStates,
       // Reaction XP.
       GatewayIntentBits.GuildMessageReactions,
+      // Insights: which invite a new member used.
+      GatewayIntentBits.GuildInvites,
       ...(withContent ? [GatewayIntentBits.MessageContent] : []),
     ],
     partials: [Partials.GuildMember, Partials.Message, Partials.Reaction, Partials.User, Partials.Channel],
@@ -93,6 +97,7 @@ client.on(
     if (!m.inGuild() || m.author.bot || m.webhookId || m.system) return;
     if (getChannels(ctx, m.guildId, 'halloween').includes(m.channelId)) recordActivity(ctx, m.guildId, m.channelId);
     onMessageXp(bot, m);
+    onInsightsMessage(bot, m);
   }),
 );
 
@@ -103,6 +108,7 @@ client.on(
     void syncChampionRole(bot, m.guild.id);
     const pull = activePullFor(ctx, m.guild.id, m.id);
     if (pull) void endPull(bot, m.guild, pull, 'member-left', SYSTEM_ACTOR).catch((err) => console.error('pullroom end failed', err));
+    onInsightsLeave(bot, m.guild.id, m.id);
   }),
 );
 
@@ -110,6 +116,7 @@ client.on(
   Events.GuildMemberAdd,
   safely('guildMemberAdd', (m) => {
     if (markReturned(ctx, m.guild.id, m.id)) void syncChampionRole(bot, m.guild.id);
+    void onInsightsJoin(bot, m).catch((err) => console.warn('insights join failed', err));
   }),
 );
 
@@ -133,6 +140,38 @@ client.on(
     const guild = reaction.message.guild;
     if (!guild || user.bot) return;
     onReactionXp(bot, guild.id, user.id, reaction.message.channelId, !!details?.burst, guild.members.cache.get(user.id));
+    onInsightsReaction(bot, guild.id, reaction.message.id, user.id, 1);
+  }),
+);
+
+client.on(
+  Events.MessageReactionRemove,
+  safely('messageReactionRemove', (reaction, user) => {
+    const guild = reaction.message.guild;
+    if (guild && !user.bot) onInsightsReaction(bot, guild.id, reaction.message.id, user.id, -1);
+  }),
+);
+
+client.on(
+  Events.MessageDelete,
+  safely('messageDelete', (m) => {
+    if (m.guildId) onInsightsDelete(bot, m.guildId, m.id);
+  }),
+);
+
+client.on(
+  Events.ThreadCreate,
+  safely('threadCreate', (t) => onInsightsThread(bot, t.guild.id, t.id)),
+);
+
+client.on(Events.InviteCreate, (inv) => void (inv.guild && 'invites' in inv.guild ? cacheInvites(inv.guild as never) : undefined));
+client.on(Events.InviteDelete, (inv) => void (inv.guild && 'invites' in inv.guild ? cacheInvites(inv.guild as never) : undefined));
+
+// The bot was removed from a server: delete what Insights recorded there.
+client.on(
+  Events.GuildDelete,
+  safely('guildDelete', (g) => {
+    if (g.available !== false) forgetGuild(ctx, g.id);
   }),
 );
 

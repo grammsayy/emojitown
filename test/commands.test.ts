@@ -13,6 +13,7 @@ import { panelHandlers } from '../src/discord/panels.js';
 import { townleHandlers } from '../src/discord/handlers/townle.js';
 import { pullroomHandlers } from '../src/discord/handlers/pullroom.js';
 import { xpHandlers } from '../src/discord/handlers/xp.js';
+import { insightsHandlers } from '../src/discord/handlers/insights.js';
 
 function keys(cmd: RESTPostAPIChatInputApplicationCommandsJSONBody): string[] {
   const subs = (cmd.options ?? []).filter(
@@ -29,7 +30,7 @@ function keys(cmd: RESTPostAPIChatInputApplicationCommandsJSONBody): string[] {
 describe('slash commands', () => {
   const json = commands.map((c) => c.toJSON());
   const commandKeys = json.flatMap(keys);
-  const handlerKeys = [snowballHandlers, halloweenHandlers, adventHandlers, candyHandlers, seasonHandlers, helpHandlers, manageHandlers, visitorHandlers, panelHandlers, townleHandlers, pullroomHandlers, xpHandlers].flatMap((h) => Object.keys(h.chat ?? {}));
+  const handlerKeys = [snowballHandlers, halloweenHandlers, adventHandlers, candyHandlers, seasonHandlers, helpHandlers, manageHandlers, visitorHandlers, panelHandlers, townleHandlers, pullroomHandlers, xpHandlers, insightsHandlers].flatMap((h) => Object.keys(h.chat ?? {}));
 
   it('build, pass discord.js validation and fit Discord\'s 8000-character limit', () => {
     // Discord counts names, descriptions and choice names/values across the whole command tree.
@@ -48,7 +49,7 @@ describe('slash commands', () => {
 
   it('locks staff commands on Discord and leaves member commands open', () => {
     const manageGuild = PermissionFlagsBits.ManageGuild.toString();
-    const expected: Record<string, string> = { admin: manageGuild, 'xp-admin': manageGuild, pullroom: PermissionFlagsBits.ModerateMembers.toString() };
+    const expected: Record<string, string> = { admin: manageGuild, 'xp-admin': manageGuild, insights: manageGuild, pullroom: PermissionFlagsBits.ModerateMembers.toString() };
     for (const c of json) expect(c.default_member_permissions ?? null, c.name).toBe(expected[c.name] ?? null);
     // /admin is open to event staff; its menus hide admin-only actions.
     expect(levelFor('admin game')).toBe('moderator');
@@ -78,7 +79,7 @@ describe('slash commands', () => {
     const open = new Set(json.filter((c) => c.default_member_permissions == null).map((c) => c.name));
     const member = commandKeys.filter((k) => open.has(k.split(' ')[0]!) && levelFor(k) === 'member');
     expect([...member].sort()).toEqual(
-      ['advent', 'collect', 'events', 'help', 'inventory', 'leaderboard', 'snowball join', 'snowball leave', 'stats', 'throw', 'townle guess', 'townle play', 'townle stats', 'treat', 'trick', 'upgrade', 'xp boost', 'xp leaderboard', 'xp ping', 'xp privacy', 'xp rank'].sort(),
+      ['advent', 'collect', 'events', 'help', 'inventory', 'leaderboard', 'mydata delete', 'mydata opt-in', 'mydata opt-out', 'mydata view', 'snowball join', 'snowball leave', 'stats', 'throw', 'townle guess', 'townle play', 'townle stats', 'treat', 'trick', 'upgrade', 'xp boost', 'xp leaderboard', 'xp ping', 'xp privacy', 'xp rank'].sort(),
     );
   });
 });

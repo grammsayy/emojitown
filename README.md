@@ -152,6 +152,34 @@ Each level costs half the first price more than the last (20, 30, 40 …). Coins
 Staff set coins per hit, or close the shop, in `/admin game: Snowball Fights` → **Upgrade shop**. Throws now start
 with a big **🎯 HIT!** or **💨 Miss…** heading.
 
+### Insights (server statistics for staff)
+
+`/insights` is hidden from members (Manage Server by default; give staff access in Integrations):
+
+| Subcommand | Shows |
+|---|---|
+| `overview [days]` | Messages, active members, voice hours, joins and leaves, how many new posts get answered and how fast, daily, weekly and monthly active members, busiest time and channel, all compared with the period before, plus plain-language suggestions |
+| `peak [days] [measure]` | A weekday × hour heatmap (messages, members chatting, or voice minutes) in server time, and the hours when new posts get the most replies and reactions |
+| `members [days] [sort]` | The most active members by messages, voice time, reactions or replies received, or reactions given |
+| `content [days] [channel]` | Engagement by kind of post (text, images, GIFs, videos, links, polls, stickers, files), with or without a question, thread, @everyone, mention or emoji, by length, and staff vs members |
+| `channels [days]` | Messages, people and answer rate per channel, with trends and quiet channels |
+| `growth [days]` | Joins, leaves, how many newcomers post in their first week, 30-day retention, and joins per invite |
+| `games [days]` | Players per game |
+| `report` / `settings` | Post the weekly report now / on-off, weekly report channel and day, public channels only, channels to leave out, how long detail is kept, privacy requests |
+
+**How it stays within Discord's rules:**
+- **Live recording only:** activity is counted as it happens, never by reading old history.
+- **No message text:** only when, where, who and what kind of post.
+- **Only staff see per-member stats.** Members can see their data (`/mydata view`), leave named stats
+  (`/mydata opt-out`) or delete it (`/mydata delete`).
+- **Limited retention:** detail is deleted after 90 days (configurable), keeping only daily totals without user IDs.
+  Everything is deleted if the bot leaves the server.
+- **Privacy policy:** see `PRIVACY.md`, and link it in the bot's About Me.
+
+Engagement comparisons only use posts at least a day old (so late replies count), and groups with fewer than 10 posts
+are marked "not enough to compare". They show what goes together with engagement, which isn't proof that one causes
+the other.
+
 ### XP and levels
 
 - **Earning:** chatting, voice (per minute, with at least 2 people, not deafened, not in the AFK channel),

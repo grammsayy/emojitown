@@ -15,12 +15,14 @@ const ADMIN_HELP = [
   '`/admin player` also: give or take XP, undo a game reward, correct snowball stats',
   '`/xp-admin settings` also: XP amounts, levels, level/multiplier/no-XP roles, leaderboards, rank cards, Import XP · `/xp-admin give`',
   '`/pullroom admin` Pullroom on/off, category, log channel, moderators',
+  '`/insights settings` Insights on/off, weekly report, channels left out, privacy requests',
 ].join('\n');
 const STAFF_HELP = [
   '`/admin game` Pick a game: pause or resume it, preview any message, and that game\'s tools (e.g. send a visitor away, repost a door)',
   "`/admin player` A member's history; give, remove or wipe their items; clear a snowball warm-up; exclude or include",
   '`/xp-admin settings` Start or end an XP booster',
   '`/pullroom pull` · `/pullroom end` Pull a member into a private room (Pullroom moderators)',
+  '`/insights` Server statistics: overview, peak hours, members, content, channels, growth, games',
   'Menus only list what you may do. Pick an action and fill in the form.',
 ].join('\n');
 
@@ -105,7 +107,7 @@ export const helpHandlers: HandlerSet = {
             field('🎄 Advent Calendar', '`/advent`'),
             field('⭐ XP and levels', '`/xp rank` · `/xp leaderboard` · `/xp boost` · `/xp privacy` · `/xp ping`'),
             field('🏙️ Townle', '`/townle play` · `/townle guess` · `/townle stats` (while it runs)'),
-            field('For everything', "`/leaderboard` · `/events` (what's running)"),
+            field('For everything', "`/leaderboard` · `/events` (what's running) · `/mydata` (what the bot records about you)"),
             support,
             ...staffFields,
           ),

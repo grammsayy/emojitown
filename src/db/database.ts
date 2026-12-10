@@ -672,6 +672,78 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE xp_roles ADD COLUMN message TEXT;
   ALTER TABLE xp_members ADD COLUMN pings INTEGER NOT NULL DEFAULT 1;
   `,
+  `
+  -- Insights: server analytics for staff. No message text is ever stored.
+  CREATE TABLE ins_settings (
+    guild_id TEXT PRIMARY KEY,
+    settings_json TEXT NOT NULL
+  );
+  -- One row per message: when, where, who (NULL for members who opted out), what kind, and how people responded.
+  CREATE TABLE ins_messages (
+    guild_id TEXT NOT NULL,
+    message_id TEXT NOT NULL,
+    channel_id TEXT NOT NULL,
+    in_thread INTEGER NOT NULL DEFAULT 0,
+    author_id TEXT,
+    is_staff INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    flags INTEGER NOT NULL DEFAULT 0,
+    length INTEGER NOT NULL DEFAULT 0,
+    reply_to TEXT,
+    replies INTEGER NOT NULL DEFAULT 0,
+    reactions INTEGER NOT NULL DEFAULT 0,
+    first_reply_at INTEGER,
+    PRIMARY KEY (guild_id, message_id)
+  );
+  CREATE INDEX ins_messages_time ON ins_messages (guild_id, created_at);
+  CREATE INDEX ins_messages_author ON ins_messages (guild_id, author_id);
+  -- Voice minutes per member, channel and hour.
+  CREATE TABLE ins_voice (
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    channel_id TEXT NOT NULL,
+    hour_start INTEGER NOT NULL,
+    minutes INTEGER NOT NULL,
+    PRIMARY KEY (guild_id, user_id, channel_id, hour_start)
+  );
+  CREATE INDEX ins_voice_time ON ins_voice (guild_id, hour_start);
+  -- Reactions each member adds, per day.
+  CREATE TABLE ins_reactions_given (
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    day TEXT NOT NULL,
+    count INTEGER NOT NULL,
+    PRIMARY KEY (guild_id, user_id, day)
+  );
+  -- Membership: when each member joined (and through which invite) and left, and their first message.
+  CREATE TABLE ins_members (
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    joined_at INTEGER,
+    left_at INTEGER,
+    invite_code TEXT,
+    first_message_at INTEGER,
+    seen_join INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (guild_id, user_id)
+  );
+  CREATE TABLE ins_optout (
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    PRIMARY KEY (guild_id, user_id)
+  );
+  -- Daily totals, kept after the detailed rows are deleted. No member IDs.
+  CREATE TABLE ins_daily (
+    guild_id TEXT NOT NULL,
+    day TEXT NOT NULL,
+    messages INTEGER NOT NULL,
+    posters INTEGER NOT NULL,
+    voice_minutes INTEGER NOT NULL,
+    voice_members INTEGER NOT NULL,
+    joins INTEGER NOT NULL,
+    leaves INTEGER NOT NULL,
+    PRIMARY KEY (guild_id, day)
+  );
+  `,
 ];
 
 export function migrate(db: DB): void {

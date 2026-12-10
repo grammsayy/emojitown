@@ -15,11 +15,12 @@ import { snowballHandlers } from './handlers/snowball.js';
 import { townleHandlers, townleSuggestions } from './handlers/townle.js';
 import { pullroomHandlers } from './handlers/pullroom.js';
 import { xpHandlers } from './handlers/xp.js';
+import { insightsHandlers } from './handlers/insights.js';
 import { reply, type Button, type ChatHandler, type ComponentHandler, type ConfirmHandler, type HandlerSet } from './interaction.js';
 import { assertLevel, type Bot, type Level } from './runtime.js';
 import { COLORS, embed } from './ui.js';
 
-const SETS: HandlerSet[] = [snowballHandlers, halloweenHandlers, adventHandlers, candyHandlers, seasonHandlers, helpHandlers, manageHandlers, visitorHandlers, panelHandlers, townleHandlers, pullroomHandlers, xpHandlers];
+const SETS: HandlerSet[] = [snowballHandlers, halloweenHandlers, adventHandlers, candyHandlers, seasonHandlers, helpHandlers, manageHandlers, visitorHandlers, panelHandlers, townleHandlers, pullroomHandlers, xpHandlers, insightsHandlers];
 
 const chat = new Map<string, ChatHandler>();
 const components = new Map<string, ComponentHandler>();

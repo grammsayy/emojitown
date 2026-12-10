@@ -38,6 +38,7 @@ import { visitorActions } from './handlers/visitors.js';
 import { townlePanel } from './handlers/townle.js';
 import { pullroomPanel } from './handlers/pullroom.js';
 import { shopSettingsAction } from './handlers/snowball.js';
+import { insightsPanel } from './handlers/insights.js';
 import { getShopSettings } from '../domain/snowballShop.js';
 import { xpPanel } from './handlers/xp.js';
 import { totalXp } from '../domain/xp.js';
@@ -822,6 +823,7 @@ export const PANELS: Record<string, Panel> = {
   townle: townlePanel,
   pullroom: pullroomPanel,
   xp: xpPanel,
+  insights: insightsPanel,
   player: LIB.player,
 };
 
@@ -1089,6 +1091,7 @@ export const panelHandlers: HandlerSet = {
     'admin player': openPanel,
     'pullroom admin': openPanel,
     'xp-admin settings': openPanel,
+    'insights settings': openPanel,
   },
   components: {
     // Menu pick: `panel|<panel>` with the action as the selected value.

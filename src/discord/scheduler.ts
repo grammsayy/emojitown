@@ -14,6 +14,7 @@ import { postResults } from './results.js';
 import { tickTownle } from './handlers/townle.js';
 import { reconcilePulls } from './handlers/pullroom.js';
 import { tickXp } from './handlers/xp.js';
+import { tickInsights } from './handlers/insights.js';
 import { alertStaff, fetchTextChannel, isMissingChannelError, syncChampionRole, type Bot } from './runtime.js';
 
 const running = new Set<string>();
@@ -133,6 +134,7 @@ export async function tickGuild(bot: Bot, guild: Guild): Promise<void> {
     await tickTrickOrTreat(bot, guild);
     await tickAdvent(bot, guild);
     await tickXp(bot, guild).catch((err) => console.warn(`[${guild.id}] xp tick failed`, err));
+    await tickInsights(bot, guild).catch((err) => console.warn(`[${guild.id}] insights tick failed`, err));
     await reconcilePulls(bot, guild).catch((err) => console.warn(`[${guild.id}] pullroom check failed`, err));
     await tickTownle(bot, guild).catch((err) => console.warn(`[${guild.id}] townle tick failed`, err));
     // Show or hide game commands as games start and end (no-op when unchanged).

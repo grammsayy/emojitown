@@ -10,7 +10,7 @@ import type { CardStyle } from '../domain/xp.js';
 const FONT_FAMILY: Record<CardStyle['font'], string> = { sans: 'Card Sans', serif: 'Card Serif', mono: 'Card Mono' };
 let fontsLoaded = false;
 
-function loadFonts(): void {
+export function loadFonts(): void {
   if (fontsLoaded) return;
   fontsLoaded = true;
   // src/discord → ../../assets; dist/src/discord → ../../../assets
