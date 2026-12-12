@@ -214,11 +214,15 @@ function everyDoor(t: TestCtx): TestMessage[] {
     const times = doorTimes(ev, cfg, day);
     return {
       id: `door-${day}`,
-      label: `Door ${day} (posts <t:${Math.floor(times.announceAt / 1000)}:f>)`,
+      label: `Door ${day} (posts <t:${Math.floor(times.announceAt / 1000)}:f>): the daily post, then what opening it shows`,
       build: () => {
         const door = getDoor(t.bot.ctx, t.i.guildId, ev.id, day);
         if (!door) throw new UserError(`Door ${day} isn't written yet. Write it with \`/admin game:advent\` → **Write an Advent door** before it opens.`);
-        return announcementMessage(ev, door, times.claimEndsAt, cfg.adventPolicy, currencyFor(t.bot.ctx, t.i.guildId, 'advent'));
+        // The public post, then what a member sees when they open the door.
+        const cur = currencyFor(t.bot.ctx, t.i.guildId, 'advent');
+        const post = announcementMessage(ev, door, times.claimEndsAt, cfg.adventPolicy, cur) as Payload;
+        const open = openResultMessage({ event: ev, door, times, outcome: 'claimed', candy: door.candy, policy: cfg.adventPolicy }, cur) as Payload;
+        return { ...post, embeds: [...(post.embeds ?? []), ...(open.embeds ?? [])].slice(0, 10) } as Payload;
       },
     };
   });
