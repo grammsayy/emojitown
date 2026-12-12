@@ -129,8 +129,9 @@ export async function showDoorForm(bot: Bot, i: ChatInput, ev: SeasonEvent, day:
   if (ev.state === 'ended') throw new UserError('This Advent calendar has ended and its doors are frozen.');
   const cfg = getConfig(bot.ctx, i.guildId);
   if (day > cfg.adventDoorCount) throw new UserError(`The calendar has ${cfg.adventDoorCount} doors. Change that with \`/admin game:advent\` → **Set up the Advent Calendar**.`);
-  if (ev.adventPublishedAt && !reason) throw new UserError('This calendar is already live. Fill in **Reason** so the change is logged.');
   const existing = getDoor(bot.ctx, i.guildId, ev.id, day);
+  // Writing a door that doesn't exist yet is fine on a live calendar; changing a written one needs a reason.
+  if (ev.adventPublishedAt && existing && !reason) throw new UserError('This door is already written and the calendar is live. Fill in **Reason** so the change is logged.');
   const token = createPending(bot.ctx, i.guildId, i.user.id, 'advent.edit', {
     eventId: ev.id,
     day,

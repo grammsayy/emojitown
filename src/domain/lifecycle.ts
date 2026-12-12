@@ -1,4 +1,4 @@
-import { validateCalendar } from './advent.js';
+import { checkCalendar } from './advent.js';
 import { audit } from './audit.js';
 import { refreshChampion, refreshRoleTarget, storedChampion } from './champion.js';
 import { getChannel, getChannels, getConfig } from './config.js';
@@ -47,9 +47,11 @@ export function checkEvent(ctx: Ctx, guildId: string, eventId: string): Readines
   }
   if (ev.feature === 'advent') {
     if (!getChannel(ctx, guildId, 'advent')) errors.push('No Advent channel yet (`/admin game:advent` → **Set up the Advent Calendar**).');
-    const issues = validateCalendar(ctx, guildId, ev.id);
+    const { issues, later } = checkCalendar(ctx, guildId, ev.id);
     errors.push(...issues.slice(0, 10));
     if (issues.length > 10) errors.push(`…and ${issues.length - 10} more calendar issues.`);
+    // Doors that open later can be written while the calendar runs.
+    if (later.length) warnings.push(`Door${later.length === 1 ? '' : 's'} ${later.join(', ')} ${later.length === 1 ? "isn't" : "aren't"} written yet. Write ${later.length === 1 ? 'it' : 'them'} before ${later.length === 1 ? 'it opens' : 'they open'}.`);
   }
   return { errors, warnings };
 }

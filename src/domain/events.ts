@@ -188,6 +188,10 @@ export function getTargetEvent(ctx: Ctx, guildId: string, feature: Feature): Sea
     listEvents(ctx, guildId, feature)
       .filter((e) => e.state === 'draft' || e.state === 'scheduled')
       .sort((a, b) => a.startLocal.localeCompare(b.startLocal))[0] ??
+    // A season that ended without ever starting (e.g. it wasn't ready in time) is set up again, keeping its content.
+    listEvents(ctx, guildId, feature)
+      .filter((e) => e.state === 'ended' && e.activatedAt === null && seasonYear(ctx, guildId, feature) === Number(e.startLocal.slice(0, 4)))
+      .sort((a, b) => b.startLocal.localeCompare(a.startLocal))[0] ??
     null
   );
 }
@@ -248,7 +252,9 @@ function parseLocalDateTime(value: string, label: string): string {
 export function scheduleEvent(ctx: Ctx, guildId: string, eventId: string, input: ScheduleInput, actorId: string): SeasonEvent {
   return tx(ctx, () => {
     const ev = requireEvent(ctx, guildId, eventId);
-    if (ev.state === 'ended') throw new UserError('Ended events are frozen and cannot be rescheduled.');
+    // An event that ended without ever starting (it was never ready) can be set up again.
+    const neverRan = ev.state === 'ended' && ev.activatedAt === null;
+    if (ev.state === 'ended' && !neverRan) throw new UserError('Ended events are frozen and cannot be rescheduled.');
     const start = parseDate(input.startDate);
     const endDay = parseDate(input.endDate);
     if (!start) throw new UserError('Start date must look like 2026-10-01.');
@@ -289,11 +295,11 @@ export function scheduleEvent(ctx: Ctx, guildId: string, eventId: string, input:
     }
 
     let state = ev.state;
-    if (state === 'draft' || state === 'scheduled') state = input.autoActivate ? 'scheduled' : 'draft';
+    if (state === 'draft' || state === 'scheduled' || neverRan) state = input.autoActivate ? 'scheduled' : 'draft';
 
     ctx.db
       .prepare(
-        `UPDATE events SET start_local = ?, end_local = ?, claim_deadline_local = ?, auto_activate = ?, state = ?
+        `UPDATE events SET start_local = ?, end_local = ?, claim_deadline_local = ?, auto_activate = ?, state = ?${neverRan ? ', ended_at = NULL' : ''}
          WHERE guild_id = ? AND id = ?`,
       )
       .run(startLocal, endLocal, claimDeadlineLocal, input.autoActivate ? 1 : 0, state, guildId, eventId);

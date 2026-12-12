@@ -1,5 +1,5 @@
 import type { Guild } from 'discord.js';
-import { dueAnnouncements, getDoor, markPosted, doorTimes } from '../domain/advent.js';
+import { dueAnnouncements, getDoor, markPosted, doorTimes, unwrittenDueDoors } from '../domain/advent.js';
 import { getRoleState } from '../domain/champion.js';
 import { getChannel, getChannels, getConfig } from '../domain/config.js';
 import { FEATURE_LABEL, getCurrentEvent, SETUP_ACTION, type Feature } from '../domain/events.js';
@@ -97,6 +97,15 @@ async function tickTrickOrTreat(bot: Bot, guild: Guild): Promise<void> {
 }
 
 async function tickAdvent(bot: Bot, guild: Guild): Promise<void> {
+  const unwritten = unwrittenDueDoors(bot.ctx, guild.id);
+  if (unwritten && !throttled(bot, `advent-unwritten:${guild.id}:${unwritten.days.join(',')}`)) {
+    await alertStaff(
+      bot,
+      guild.id,
+      `Advent door${unwritten.days.length === 1 ? '' : 's'} ${unwritten.days.join(', ')} ${unwritten.days.length === 1 ? 'has' : 'have'} no content`,
+      `${unwritten.days.length === 1 ? 'It should' : 'They should'} be open now. Write ${unwritten.days.length === 1 ? 'it' : 'them'} with \`/admin game:advent\` → **Write an Advent door**; the bot posts ${unwritten.days.length === 1 ? 'it' : 'them'} as soon as ${unwritten.days.length === 1 ? "it's" : "they're"} saved.`,
+    );
+  }
   const plan = dueAnnouncements(bot.ctx, guild.id);
   if (!plan) return;
   const channelId = getChannel(bot.ctx, guild.id, 'advent');

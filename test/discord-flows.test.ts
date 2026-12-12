@@ -290,7 +290,7 @@ describe('Advent Calendar', () => {
     await serverSetup(w);
     const setup = await w.staff('owner', 'season advent', { channel: 'advent' });
     expect(text(setup)).toContain('**Status:** not scheduled → starts automatically');
-    expect(text(setup)).toContain('Door 1 is missing');
+    expect(text(setup)).toContain("aren't written yet");
 
     for (let day = 1; day <= 24; day++) {
       const calls = await w.staff('owner', 'season door', { day, candy: day === 2 ? 0 : null });
@@ -332,6 +332,56 @@ describe('Advent Calendar', () => {
     expect(totalXp(w.ctx, 'g1', 'bob')).toBe(20); // door XP: candy is XP now
     expect(text(await w.command('bob', 'leaderboard', { game: 'xp' }))).toContain('**Alice**');
     expect(text(await w.staff('owner', 'game repost-door', { day: 4 }))).toContain('posted again');
+  });
+});
+
+describe('Advent Calendar: shorter calendars and doors written as it goes', () => {
+  it('starts with only some doors written, posts each door once it is written, and reuses a season that ended before it could start', async () => {
+    // The situation that broke: 12 doors from Nov 30, only 3 written, so it never started and ended unused.
+    const w = new World('2026-11-25T12:00:00Z');
+    await serverSetup(w);
+    await w.staff('owner', 'season advent', { channel: 'advent', doors: 12, start: '2026-11-30' });
+    const ev = getCurrentEvent(w.ctx, 'g1', 'advent') ?? listEvents(w.ctx, 'g1', 'advent')[0]!;
+    w.ctx.db.prepare("UPDATE events SET state = 'ended', ended_at = 1 WHERE id = ?").run(ev.id);
+    const writeDoor = async (day: number, reason?: string) => {
+      const calls = await w.staff('owner', 'season door', { day, ...(reason ? { reason } : {}) });
+      return w.modal('owner', calls[0]!.payload.custom_id, { title: `Door ${day}`, message: `Surprise ${day}` });
+    };
+
+    // Set it up again for 12 days from the 12th: the same season comes back, nothing lost.
+    w.ctx.set('2026-12-12T07:00:00Z');
+    const again = await w.staff('owner', 'season advent', { channel: 'advent', doors: 12, start: '2026-12-12' });
+    expect(text(again)).not.toContain('frozen');
+    const live = getEvent(w.ctx, 'g1', ev.id)!;
+    expect(live.state).not.toBe('ended');
+    expect(live.id).toBe(ev.id);
+    expect(live.startLocal).toBe('2026-12-12T00:00');
+
+    // Only doors 1–3 written: it still starts (the rest can be written later).
+    for (const d of [1, 2, 3]) await writeDoor(d);
+    await w.tick();
+    expect(getCurrentEvent(w.ctx, 'g1', 'advent')!.state).toBe('active');
+
+    // Door 1 opens at 09:00 (Berlin) and is posted.
+    w.ctx.set('2026-12-12T08:00:30Z');
+    await w.tick();
+    expect(JSON.stringify(w.sent.filter((s) => s.channelId === 'advent').at(-1)!.payload)).toContain('Door 1 is open');
+
+    // Day 4 arrives with no door written: staff are told, nothing broken is posted.
+    w.ctx.set('2026-12-15T08:00:30Z');
+    await w.tick();
+    const posts = () => w.sent.filter((s) => s.channelId === 'advent').length;
+    const before = posts();
+    w.ctx.advance(60_000);
+    await w.tick();
+    expect(text(w.sent.filter((s) => s.channelId === 'logs'))).toContain('Advent door 4 has no content');
+    // Writing a new door on a live calendar needs no reason; it's posted right away.
+    expect(text(await writeDoor(4))).toContain('**Door 4:** empty → written');
+    await w.tick();
+    expect(posts()).toBeGreaterThan(before);
+    expect(JSON.stringify(w.sent.filter((s) => s.channelId === 'advent').at(-1)!.payload)).toContain('Door 4');
+    // Changing a written door still needs a reason.
+    expect(text(await w.staff('owner', 'season door', { day: 2 }))).toContain('Fill in **Reason**');
   });
 });
 

@@ -215,8 +215,8 @@ export function editDoor(ctx: Ctx, guildId: string, eventId: string, day: number
     if (!Number.isInteger(candy) || candy < 0) throw new UserError('Candy must be a whole number of zero or more.');
     const before = getDoor(ctx, guildId, ev.id, day);
     const released = ctx.now() >= doorTimes(ev, cfg, day).unlockAt;
-    if (ev.adventPublishedAt && !reason?.trim()) {
-      throw new UserError('This calendar is published, so changes need a correction reason.');
+    if (ev.adventPublishedAt && before && !reason?.trim()) {
+      throw new UserError('This calendar is published, so changes to a written door need a correction reason.');
     }
     ctx.db
       .prepare(
@@ -242,7 +242,7 @@ export function editDoor(ctx: Ctx, guildId: string, eventId: string, day: number
     audit(ctx, {
       guildId,
       actorId,
-      action: ev.adventPublishedAt ? (released ? 'advent.correct-released-door' : 'advent.correct-door') : 'advent.edit-door',
+      action: ev.adventPublishedAt && before ? (released ? 'advent.correct-released-door' : 'advent.correct-door') : 'advent.edit-door',
       eventId: ev.id,
       before: before ?? undefined,
       after,
@@ -250,6 +250,28 @@ export function editDoor(ctx: Ctx, guildId: string, eventId: string, day: number
     });
     return after;
   });
+}
+
+/**
+ * Problems that stop a calendar from starting. Doors that haven't unlocked
+ * yet may still be missing (they can be written while it runs); those are
+ * returned as `later` instead of issues.
+ */
+export function checkCalendar(ctx: Ctx, guildId: string, eventId: string): { issues: string[]; later: number[] } {
+  const ev = requireEvent(ctx, guildId, eventId, 'advent');
+  const cfg = getConfig(ctx, guildId);
+  const later: number[] = [];
+  const issues = validateCalendar(ctx, guildId, eventId).filter((msg) => {
+    const m = /^Door (\d+) is missing\.$/.exec(msg);
+    if (!m) return true;
+    const day = Number(m[1]);
+    if (doorTimes(ev, cfg, day).unlockAt > ctx.now()) {
+      later.push(day);
+      return false;
+    }
+    return true;
+  });
+  return { issues, later };
 }
 
 export function validateCalendar(ctx: Ctx, guildId: string, eventId: string): string[] {
@@ -313,10 +335,25 @@ export function dueAnnouncements(ctx: Ctx, guildId: string): AdventPostPlan | nu
       markPosted(ctx, guildId, ev.id, [day], null, null, true);
       continue;
     }
+    // Not written yet: announced as soon as staff write it (see unwrittenDueDoors).
+    if (!getDoor(ctx, guildId, ev.id, day)) continue;
     due.push(day);
   }
   if (due.length === 0) return null;
   return due.length === 1 ? { kind: 'daily', event: ev, day: due[0]! } : { kind: 'recovery', event: ev, days: due };
+}
+
+/** Doors whose time has come but that have no content yet (staff are alerted). */
+export function unwrittenDueDoors(ctx: Ctx, guildId: string): { event: SeasonEvent; days: number[] } | null {
+  const ev = getCurrentOrLatestEvent(ctx, guildId, 'advent');
+  if (!ev || ev.state !== 'active' || !ev.adventPublishedAt) return null;
+  const cfg = getConfig(ctx, guildId);
+  const days: number[] = [];
+  for (let day = 1; day <= cfg.adventDoorCount; day++) {
+    const t = doorTimes(ev, cfg, day);
+    if (ctx.now() >= t.announceAt && ctx.now() < t.claimEndsAt && !getDoor(ctx, guildId, ev.id, day)) days.push(day);
+  }
+  return days.length ? { event: ev, days } : null;
 }
 
 export function markPosted(ctx: Ctx, guildId: string, eventId: string, days: number[], channelId: string | null, messageId: string | null, recovery: boolean): void {
