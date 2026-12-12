@@ -360,6 +360,12 @@ describe('Advent Calendar: shorter calendars and doors written as it goes', () =
     // Only doors 1–3 written: it still starts (the rest can be written later).
     for (const d of [1, 2, 3]) await writeDoor(d);
     await w.tick();
+    // Staff can preview every door's daily post at once; unwritten doors say so.
+    const preview = await w.action('owner', 'advent', 'preview-advent', { message: 'every-door' });
+    expect(preview.filter((c) => c.type !== 'update')).toHaveLength(12); // plus the menu refreshing
+    expect(text(preview)).toContain('Test 1/12: Door 1');
+    expect(text(preview)).toContain('Surprise 3');
+    expect(text(preview)).toContain("Door 4 isn't written yet");
     expect(getCurrentEvent(w.ctx, 'g1', 'advent')!.state).toBe('active');
 
     // Door 1 opens at 09:00 (Berlin) and is posted.

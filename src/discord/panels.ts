@@ -33,7 +33,7 @@ import { askConfirm, reply, type ChatHandler, type ChatInput, type Component, ty
 import { assertLevel, isAdmin, isModerator, type Bot, type Level } from './runtime.js';
 import { button, cid, COLORS, embed, field, row, truncate } from './ui.js';
 import { manageActions, statusEmbed } from './handlers/manage.js';
-import { TEST_MESSAGES } from './handlers/messageTest.js';
+import { EVERY_DOOR, TEST_MESSAGES } from './handlers/messageTest.js';
 import { visitorActions } from './handlers/visitors.js';
 import { townlePanel } from './handlers/townle.js';
 import { pullroomPanel } from './handlers/pullroom.js';
@@ -370,7 +370,11 @@ const LIB: Record<'settings' | 'season' | 'visitor' | 'player', Panel> = {
               id: 'message',
               label: 'Which message',
               required: true,
-              options: [{ label: `All ${TEST_MESSAGES[g].length} messages`, value: 'all' }, ...TEST_MESSAGES[g].map((m) => ({ label: truncate(m.label, 100), value: m.id }))].slice(0, 25),
+              options: [
+                ...(g === 'advent' ? [{ label: 'Every door, day by day (the daily posts)', value: EVERY_DOOR }] : []),
+                { label: `All ${TEST_MESSAGES[g].length} messages`, value: 'all' },
+                ...TEST_MESSAGES[g].map((m) => ({ label: truncate(m.label, 100), value: m.id })),
+              ].slice(0, 25),
               value: 'all',
             },
             ...(g === 'halloween'

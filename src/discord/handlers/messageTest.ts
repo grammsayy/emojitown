@@ -202,6 +202,27 @@ const ADVENT: TestMessage[] = [
 
 export const TEST_MESSAGES: Record<Feature, TestMessage[]> = { halloween: HALLOWEEN, snowball: SNOWBALL, advent: ADVENT };
 export const ALL_MESSAGES = 'all';
+/** Advent: every door's daily post, in order, as members will see them. */
+export const EVERY_DOOR = 'every-door';
+
+/** One preview per door of the calendar; doors not written yet say so, with when they open. */
+function everyDoor(t: TestCtx): TestMessage[] {
+  const ev = eventFor(t, 'advent');
+  const cfg = getConfig(t.bot.ctx, t.i.guildId);
+  return Array.from({ length: cfg.adventDoorCount }, (_, k) => {
+    const day = k + 1;
+    const times = doorTimes(ev, cfg, day);
+    return {
+      id: `door-${day}`,
+      label: `Door ${day} (posts <t:${Math.floor(times.announceAt / 1000)}:f>)`,
+      build: () => {
+        const door = getDoor(t.bot.ctx, t.i.guildId, ev.id, day);
+        if (!door) throw new UserError(`Door ${day} isn't written yet. Write it with \`/admin game:advent\` → **Write an Advent door** before it opens.`);
+        return announcementMessage(ev, door, times.claimEndsAt, cfg.adventPolicy, currencyFor(t.bot.ctx, t.i.guildId, 'advent'));
+      },
+    };
+  });
+}
 
 /** Buttons and menus in a test are shown but switched off, so nothing can be clicked by accident. */
 function disabled(components: readonly unknown[] | undefined): APIActionRowComponent<APIComponentInActionRow>[] {
@@ -217,9 +238,9 @@ export async function messageTest(bot: Bot, i: ChatInput) {
   const which = i.options.getString('message', true);
   const isPublic = i.options.getBoolean('public') ?? false;
   const list = TEST_MESSAGES[game];
-  const chosen = which === ALL_MESSAGES ? list : list.filter((m) => m.id === which);
-  if (chosen.length === 0) throw new UserError(`"${which}" isn't a ${game} message. Pick one from the list.`);
   const t: TestCtx = { bot, i, visitor: i.options.getString('visitor'), day: i.options.getInteger('day') };
+  const chosen = game === 'advent' && which === EVERY_DOOR ? everyDoor(t) : which === ALL_MESSAGES ? list : list.filter((m) => m.id === which);
+  if (chosen.length === 0) throw new UserError(`"${which}" isn't a ${game} message. Pick one from the list.`);
 
   let first = true;
   for (const [n, m] of chosen.entries()) {
