@@ -32,6 +32,7 @@ import { discordChecks, featureChannelIds } from '../results.js';
 import { assertLevel, assertSafeStaffRole, syncChampionRole, type Bot } from '../runtime.js';
 import { COLORS, embed, field, mention, when } from '../ui.js';
 import { postDoor, showDoorForm } from './advent.js';
+import { storeAttachedImage } from '../images.js';
 import { askGiveCandy, askUndoCandy, historyView } from './candy.js';
 import { cancelVisitor, fixItem, fixRole, rewardLines, setChampionRole, syncEncounterMessage, visitorStatusText } from './halloween.js';
 import { syncMemberRewards, syncPendingRewards } from '../rewards.js';
@@ -354,7 +355,10 @@ const STATE_WORD: Record<SeasonEvent['state'], string> = {
 
 async function setupDoor(bot: Bot, i: ChatInput) {
   const ev = requireTargetEvent(bot, i.guildId, 'advent');
-  await showDoorForm(bot, i, ev, i.options.getInteger('day', true), i.options.getInteger('candy'), i.options.getString('reason'));
+  // An uploaded picture is stored by the bot right away (Discord's own links expire).
+  const picture = i.options.getAttachment('picture');
+  const imageRef = picture ? await storeAttachedImage(bot, i.guildId, picture.url, picture.size ?? 0) : null;
+  await showDoorForm(bot, i, ev, i.options.getInteger('day', true), i.options.getInteger('candy'), i.options.getString('reason'), imageRef);
 }
 
 async function setupContent(bot: Bot, i: ChatInput) {

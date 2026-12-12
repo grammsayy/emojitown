@@ -20,7 +20,7 @@ import { RARITIES } from '../content/types.js';
 import { listDoors } from '../domain/advent.js';
 import { CLASS_LABEL, getClasses } from '../domain/classes.js';
 import { getChannel, getChannels, getConfig, getStaffRoles } from '../domain/config.js';
-import { consumePending, createPending } from '../domain/confirmations.js';
+import { consumePending, createPending, FORM_TTL_MS } from '../domain/confirmations.js';
 import { UserError } from '../domain/errors.js';
 import { addDays, formatSeconds } from '../util/time.js';
 import { defaultDates, FEATURE_LABEL, getTargetEvent, listEvents, seasonYear, type Feature } from '../domain/events.js';
@@ -294,7 +294,8 @@ const LIB: Record<'settings' | 'season' | 'visitor' | 'player', Panel> = {
               required: true,
             },
             { kind: 'number', id: 'candy', label: 'Candy for opening it (optional)', description: 'Default 10, 0 for none', min: 0, max: 10000 },
-            { kind: 'text', id: 'reason', label: 'Reason (only once the calendar is live)', description: 'Saved in the staff log', max: 300 },
+            { kind: 'text', id: 'reason', label: 'Reason (only to change a written door)', description: 'Saved in the staff log. Not needed for a new door', max: 300 },
+            { kind: 'file', id: 'picture', label: 'Picture (optional)', description: 'Upload it here and the bot keeps it, so it never expires' },
           ];
         },
         run: run('season door'),
@@ -1055,7 +1056,7 @@ async function runAction(bot: Bot, i: Component, action: Action, vals: Values, f
   const options = optionsFrom(vals, fields, i.guild);
   const showModal = async (modal: ModalBuilder) => {
     if (!i.isModalSubmit() && !i.replied && !i.deferred) return (i as unknown as ChatInput).showModal(modal);
-    const token = createPending(bot.ctx, i.guildId, i.user.id, 'modal.open', modal.toJSON());
+    const token = createPending(bot.ctx, i.guildId, i.user.id, 'modal.open', modal.toJSON(), FORM_TTL_MS);
     await reply(i, {
       content: 'One more step: press **Continue** to fill in the rest.',
       components: [row(button(cid('om', token), 'Continue', ButtonStyle.Primary, '📝'))],

@@ -1,5 +1,7 @@
 import type { Guild } from 'discord.js';
-import { dueAnnouncements, getDoor, markPosted, doorTimes, unwrittenDueDoors } from '../domain/advent.js';
+import { dueAnnouncements, getDoor, listDoors, markPosted, doorTimes, setDoorImage, unwrittenDueDoors } from '../domain/advent.js';
+import { getTargetEvent } from '../domain/events.js';
+import { isDiscordAttachment, keepDiscordImage } from './images.js';
 import { getRoleState } from '../domain/champion.js';
 import { getChannel, getChannels, getConfig } from '../domain/config.js';
 import { FEATURE_LABEL, getCurrentEvent, SETUP_ACTION, type Feature } from '../domain/events.js';
@@ -96,7 +98,39 @@ async function tickTrickOrTreat(bot: Bot, guild: Guild): Promise<void> {
   for (const enc of unsyncedEncounters(bot.ctx, guild.id)) await syncEncounterMessage(bot, guild, enc);
 }
 
+const doorImagesChecked = new WeakMap<object, Map<string, number>>();
+
+/**
+ * At start and then hourly: door pictures that are Discord attachment links
+ * (which expire within a day) are downloaded and kept by the bot, so they keep working.
+ */
+async function keepDoorImages(bot: Bot, guild: Guild): Promise<void> {
+  const seen = doorImagesChecked.get(bot.ctx) ?? new Map<string, number>();
+  doorImagesChecked.set(bot.ctx, seen);
+  const last = seen.get(guild.id);
+  if (last !== undefined && bot.ctx.now() - last < 60 * 60_000) return;
+  seen.set(guild.id, bot.ctx.now());
+  const ev = getTargetEvent(bot.ctx, guild.id, 'advent');
+  if (!ev) return;
+  const failed: number[] = [];
+  for (const door of listDoors(bot.ctx, guild.id, ev.id)) {
+    if (!isDiscordAttachment(door.imageUrl)) continue;
+    const ref = await keepDiscordImage(bot, guild.id, door.imageUrl!);
+    if (ref) setDoorImage(bot.ctx, guild.id, ev.id, door.day, ref);
+    else failed.push(door.day);
+  }
+  if (failed.length && !throttled(bot, `door-images:${guild.id}:${failed.join(',')}`)) {
+    await alertStaff(
+      bot,
+      guild.id,
+      `Advent door picture${failed.length === 1 ? '' : 's'} missing`,
+      `The picture${failed.length === 1 ? '' : 's'} for door${failed.length === 1 ? '' : 's'} ${failed.join(', ')} ${failed.length === 1 ? 'is' : 'are'} an expired Discord link the bot couldn't recover. Upload ${failed.length === 1 ? 'it' : 'them'} again with \`/admin game:advent\` → **Write an Advent door** → **Picture**.`,
+    );
+  }
+}
+
 async function tickAdvent(bot: Bot, guild: Guild): Promise<void> {
+  await keepDoorImages(bot, guild).catch((err) => console.warn(`[${guild.id}] could not keep door pictures`, err));
   const unwritten = unwrittenDueDoors(bot.ctx, guild.id);
   if (unwritten && !throttled(bot, `advent-unwritten:${guild.id}:${unwritten.days.join(',')}`)) {
     await alertStaff(

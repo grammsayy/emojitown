@@ -15,7 +15,8 @@ import {
 } from '../../domain/advent.js';
 import { getChannel, getConfig, type GuildConfig } from '../../domain/config.js';
 import { amountText, currencyFor, DEFAULT_CURRENCY, type Currency } from '../../domain/currency.js';
-import { consumePending, createPending } from '../../domain/confirmations.js';
+import { consumePending, createPending, FORM_TTL_MS } from '../../domain/confirmations.js';
+import { isDiscordAttachment, keepDiscordImage, resolveImage } from '../images.js';
 import { UserError } from '../../domain/errors.js';
 import { requireEvent, type SeasonEvent } from '../../domain/events.js';
 import { reply, type Button, type ChatInput, type Component, type HandlerSet, type Modal } from '../interaction.js';
@@ -30,11 +31,19 @@ export function policyText(policy: GuildConfig['adventPolicy'], deadline: number
     : 'Each door can be claimed on its own day only, until local midnight. After that, its content stays readable.';
 }
 
-export function doorEmbed(ev: SeasonEvent, door: Door): EmbedBuilder {
+/** A door as members see it. Pass `bot` so a picture the bot stores is attached (see doorFiles). */
+export function doorEmbed(ev: SeasonEvent, door: Door, bot?: Bot): EmbedBuilder {
   const e = embed(COLORS.advent, `🎄 Door ${door.day}: ${door.title}`, door.message);
-  if (door.imageUrl) e.setImage(door.imageUrl);
+  const img = bot ? resolveImage(bot, ev.guildId, door.imageUrl) : door.imageUrl && /^https?:/.test(door.imageUrl) ? { url: door.imageUrl } : null;
+  if (img) e.setImage(img.url);
   e.setFooter({ text: `emojitown · ${ev.name}` });
   return e;
+}
+
+/** The picture file to send with a door's embed, when the bot stores it. */
+export function doorFiles(bot: Bot | undefined, ev: SeasonEvent, door: Door) {
+  const img = bot ? resolveImage(bot, ev.guildId, door.imageUrl) : null;
+  return img?.file ? [img.file] : [];
 }
 
 function doorComponents(ev: SeasonEvent, door: Door) {
@@ -45,8 +54,8 @@ function doorComponents(ev: SeasonEvent, door: Door) {
   return [row(...buttons)];
 }
 
-export function openResultMessage(r: OpenResult, cur: Currency = DEFAULT_CURRENCY) {
-  const e = doorEmbed(r.event, r.door);
+export function openResultMessage(r: OpenResult, cur: Currency = DEFAULT_CURRENCY, bot?: Bot) {
+  const e = doorEmbed(r.event, r.door, bot);
   const note: Record<OpenResult['outcome'], string> = {
     claimed: r.candy > 0 ? `${cur.emoji} You received **${r.candy} ${cur.name}**!` : `✨ Door opened! This door has no ${cur.name} reward.`,
     'already-claimed': `You already opened this door${r.candy ? ` and received ${r.candy} ${cur.name}` : ''}. Enjoy it again!`,
@@ -54,7 +63,7 @@ export function openResultMessage(r: OpenResult, cur: Currency = DEFAULT_CURRENC
     ineligible: "You're not eligible for Advent rewards right now, but you can still enjoy the door.",
   };
   e.addFields(field('Reward', note[r.outcome]));
-  return { embeds: [e], components: doorComponents(r.event, r.door) };
+  return { embeds: [e], components: doorComponents(r.event, r.door), files: doorFiles(bot, r.event, r.door) };
 }
 
 export function calendarView(bot: Bot, guildId: string, userId: string, eventId: string | null) {
@@ -125,19 +134,22 @@ export function recoveryMessage(ev: SeasonEvent, doors: Door[]) {
 }
 
 /** Opens the form for writing one door. */
-export async function showDoorForm(bot: Bot, i: ChatInput, ev: SeasonEvent, day: number, candy: number | null, reason: string | null) {
+export async function showDoorForm(bot: Bot, i: ChatInput, ev: SeasonEvent, day: number, candy: number | null, reason: string | null, imageRef: string | null = null) {
   if (ev.state === 'ended') throw new UserError('This Advent calendar has ended and its doors are frozen.');
   const cfg = getConfig(bot.ctx, i.guildId);
   if (day > cfg.adventDoorCount) throw new UserError(`The calendar has ${cfg.adventDoorCount} doors. Change that with \`/admin game:advent\` → **Set up the Advent Calendar**.`);
   const existing = getDoor(bot.ctx, i.guildId, ev.id, day);
   // Writing a door that doesn't exist yet is fine on a live calendar; changing a written one needs a reason.
   if (ev.adventPublishedAt && existing && !reason) throw new UserError('This door is already written and the calendar is live. Fill in **Reason** so the change is logged.');
-  const token = createPending(bot.ctx, i.guildId, i.user.id, 'advent.edit', {
-    eventId: ev.id,
-    day,
-    candy: candy ?? existing?.candy ?? null,
-    reason,
-  });
+  // The form stays valid for hours: writing a door can take a while.
+  const token = createPending(
+    bot.ctx,
+    i.guildId,
+    i.user.id,
+    'advent.edit',
+    { eventId: ev.id, day, candy: candy ?? existing?.candy ?? null, reason, imageRef },
+    FORM_TTL_MS,
+  );
   const input = (id: string, label: string, style: TextInputStyle, value: string | null | undefined, required: boolean, max: number) => {
     const t = new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setRequired(required).setMaxLength(max);
     if (value) t.setValue(value.slice(0, max));
@@ -149,7 +161,7 @@ export async function showDoorForm(bot: Bot, i: ChatInput, ev: SeasonEvent, day:
     .addComponents(
       input('title', 'Title', TextInputStyle.Short, existing?.title, true, 100),
       input('message', 'Message (trivia question goes here too)', TextInputStyle.Paragraph, existing?.message, true, 3500),
-      input('image', 'Image URL (optional)', TextInputStyle.Short, existing?.imageUrl, false, 500),
+      input('image', imageRef ? 'Picture: uploaded ✓ (leave this as it is)' : 'Picture link (optional, or upload one)', TextInputStyle.Short, imageRef ?? existing?.imageUrl, false, 500),
       input('link', 'Link URL (optional)', TextInputStyle.Short, existing?.linkUrl, false, 500),
       input('answer', 'Trivia answer (optional, adds Reveal Answer)', TextInputStyle.Paragraph, existing?.triviaAnswer, false, 1000),
     );
@@ -160,18 +172,46 @@ async function editSubmit(bot: Bot, i: Component, [token]: string[]) {
   if (!i.isModalSubmit()) return;
   const m = i as Modal;
   assertLevel(bot, m.member, 'admin');
-  const { payload } = consumePending<{ eventId: string; day: number; candy: number | null; reason: string | null }>(bot.ctx, m.guildId, m.user.id, token!);
-  const f = (id: string) => m.fields.getTextInputValue(id);
+  const f = (id: string) => {
+    try {
+      return m.fields.getTextInputValue(id);
+    } catch {
+      return '';
+    }
+  };
+  // If anything goes wrong, show what was typed so it can be pasted back instead of being lost.
+  const typed = () =>
+    ['title', 'message', 'image', 'link', 'answer']
+      .map((k) => [k, f(k)] as const)
+      .filter(([, v]) => v)
+      .map(([k, v]) => `**${k}**\n\`\`\`\n${v.replace(/```/g, "'''")}\n\`\`\``)
+      .join('\n');
+  let payload: { eventId: string; day: number; candy: number | null; reason: string | null; imageRef?: string | null };
+  try {
+    payload = consumePending<typeof payload>(bot.ctx, m.guildId, m.user.id, token!).payload;
+  } catch (err) {
+    if (!(err instanceof UserError)) throw err;
+    throw new UserError(`${err.message} Nothing was saved, but here's what you wrote so you can paste it back:\n${typed()}`.slice(0, 3900));
+  }
   const before = getDoor(bot.ctx, m.guildId, payload.eventId, payload.day);
-  const door = editDoor(
-    bot.ctx,
-    m.guildId,
-    payload.eventId,
-    payload.day,
-    { title: f('title'), message: f('message'), imageUrl: f('image') || null, linkUrl: f('link') || null, triviaAnswer: f('answer') || null, candy: payload.candy },
-    m.user.id,
-    payload.reason,
-  );
+  // A Discord attachment link expires within a day, so the bot keeps its own copy.
+  let image = f('image').trim() || null;
+  if (image && isDiscordAttachment(image)) image = (await keepDiscordImage(bot, m.guildId, image)) ?? image;
+  let door: Door;
+  try {
+    door = editDoor(
+      bot.ctx,
+      m.guildId,
+      payload.eventId,
+      payload.day,
+      { title: f('title'), message: f('message'), imageUrl: image, linkUrl: f('link') || null, triviaAnswer: f('answer') || null, candy: payload.candy },
+      m.user.id,
+      payload.reason,
+    );
+  } catch (err) {
+    if (!(err instanceof UserError)) throw err;
+    throw new UserError(`${err.message}\nNothing was saved, but here's what you wrote so you can paste it back:\n${typed()}`.slice(0, 3900));
+  }
   const ev = requireEvent(bot.ctx, m.guildId, payload.eventId);
   const changes: string[] = [];
   if (!before) changes.push(`**Door ${door.day}:** empty → written`);
@@ -193,7 +233,8 @@ async function editSubmit(bot: Bot, i: Component, [token]: string[]) {
   const total = getConfig(bot.ctx, m.guildId).adventDoorCount;
   await reply(m, {
     content: `${changes.length ? changes.join('\n') : `Door ${door.day}: nothing changed.`}\n**Doors written:** ${filled}/${total}. This is how members will see it:`,
-    embeds: [doorEmbed(ev, door)],
+    embeds: [doorEmbed(ev, door, bot)],
+    files: doorFiles(bot, ev, door),
   });
 }
 
@@ -203,13 +244,13 @@ export function doorPreview(bot: Bot, guildId: string, ev: SeasonEvent, day: num
   if (!door) throw new UserError(`Door ${day} is empty. Write it with \`/admin game:advent\` → **Write an Advent door**.`);
   const cfg = getConfig(bot.ctx, guildId);
   const t = doorTimes(ev, cfg, day);
-  const e = doorEmbed(ev, door).addFields(
+  const e = doorEmbed(ev, door, bot).addFields(
     field('Reward', door.candy ? amountText(currencyFor(bot.ctx, guildId, 'advent'), door.candy) : `No ${currencyFor(bot.ctx, guildId, 'advent').name}`),
     field('Unlocks', when(t.unlockAt), true),
     field('Claim by', when(t.claimEndsAt), true),
   );
   if (door.triviaAnswer) e.addFields(field('Trivia answer (hidden behind Reveal Answer)', `||${door.triviaAnswer}||`));
-  return { content: '**Preview** (no claim or reward saved):', embeds: [e] };
+  return { content: '**Preview** (no claim or reward saved):', embeds: [e], files: doorFiles(bot, ev, door) };
 }
 
 /** Posts (or re-posts) the announcement for an unlocked door. Existing claims are untouched. */
@@ -234,7 +275,7 @@ async function adventCmd(bot: Bot, i: ChatInput) {
       return reply(i, { content: `Today's door opens ${when(t.times.unlockAt)}. Here is the calendar:`, ...calendarView(bot, i.guildId, i.user.id, cal.event.id) });
     }
   }
-  return reply(i, openResultMessage(openDoor(bot.ctx, i.guildId, i.user.id, day), currencyFor(bot.ctx, i.guildId, 'advent')));
+  return reply(i, openResultMessage(openDoor(bot.ctx, i.guildId, i.user.id, day), currencyFor(bot.ctx, i.guildId, 'advent'), bot));
 }
 
 export const adventHandlers: HandlerSet = {
@@ -244,10 +285,10 @@ export const adventHandlers: HandlerSet = {
   components: {
     advedit: editSubmit,
     adv: async (bot, i, [action, eventId, day]) => {
-      if (action === 'open') return reply(i, openResultMessage(openDoor(bot.ctx, i.guildId, i.user.id, Number(day), eventId), currencyFor(bot.ctx, i.guildId, 'advent')));
+      if (action === 'open') return reply(i, openResultMessage(openDoor(bot.ctx, i.guildId, i.user.id, Number(day), eventId), currencyFor(bot.ctx, i.guildId, 'advent'), bot));
       if (action === 'cal') return reply(i, calendarView(bot, i.guildId, i.user.id, eventId!));
       if (action === 'pick' && i.isStringSelectMenu()) {
-        return reply(i, openResultMessage(openDoor(bot.ctx, i.guildId, i.user.id, Number(i.values[0]), eventId), currencyFor(bot.ctx, i.guildId, 'advent')));
+        return reply(i, openResultMessage(openDoor(bot.ctx, i.guildId, i.user.id, Number(i.values[0]), eventId), currencyFor(bot.ctx, i.guildId, 'advent'), bot));
       }
       if (action === 'reveal') {
         const { door } = requireUnlocked(bot.ctx, i.guildId, eventId!, Number(day));

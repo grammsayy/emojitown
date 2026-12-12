@@ -31,3 +31,43 @@ export async function storeAttachedImage(bot: Bot, guildId: string, url: string,
   const mime = (res.headers.get('content-type') ?? '').split(';')[0]!.trim();
   return saveImage(bot.ctx, guildId, new Uint8Array(await res.arrayBuffer()), mime);
 }
+
+/** True for a Discord attachment link (these expire after about a day). */
+export function isDiscordAttachment(url: string | null | undefined): boolean {
+  if (!url) return false;
+  try {
+    return CDN_HOSTS.includes(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Turns a Discord attachment link into a picture the bot keeps. Discord's
+ * links expire, so the bot first asks Discord for a fresh link (which works
+ * for expired ones too), downloads the picture and stores it. Returns the
+ * `img:<id>` reference, or null if Discord no longer has the file.
+ */
+export async function keepDiscordImage(bot: Bot, guildId: string, url: string): Promise<string | null> {
+  if (!isDiscordAttachment(url)) return null;
+  const original = new URL(url);
+  // media.discordapp.net is Discord's resizing proxy; the file itself lives on the CDN with the same path.
+  const cdn = new URL(`https://cdn.discordapp.com${original.pathname}`);
+  for (const k of ['ex', 'is', 'hm']) {
+    const v = original.searchParams.get(k);
+    if (v) cdn.searchParams.set(k, v);
+  }
+  let fresh = cdn.toString();
+  try {
+    const r = (await bot.client.rest.post('/attachments/refresh-urls', { body: { attachment_urls: [fresh] } })) as { refreshed_urls?: { original: string; refreshed: string }[] };
+    fresh = r.refreshed_urls?.[0]?.refreshed ?? fresh;
+  } catch (err) {
+    console.warn('could not refresh a Discord attachment link', err);
+  }
+  try {
+    return await storeAttachedImage(bot, guildId, fresh, 0);
+  } catch (err) {
+    console.warn('could not download a Discord attachment', err);
+    return null;
+  }
+}

@@ -172,7 +172,7 @@ function adventDoor(t: TestCtx) {
 
 const opened = (outcome: OpenResult['outcome']) => (t: TestCtx) => {
   const a = adventDoor(t);
-  return openResultMessage({ event: a.ev, door: a.door, times: a.times, outcome, candy: outcome === 'expired' || outcome === 'ineligible' ? 0 : a.door.candy, policy: a.cfg.adventPolicy }, currencyFor(t.bot.ctx, t.i.guildId, 'advent'));
+  return openResultMessage({ event: a.ev, door: a.door, times: a.times, outcome, candy: outcome === 'expired' || outcome === 'ineligible' ? 0 : a.door.candy, policy: a.cfg.adventPolicy }, currencyFor(t.bot.ctx, t.i.guildId, 'advent'), t.bot);
 };
 
 const ADVENT: TestMessage[] = [
@@ -221,8 +221,8 @@ function everyDoor(t: TestCtx): TestMessage[] {
         // The public post, then what a member sees when they open the door.
         const cur = currencyFor(t.bot.ctx, t.i.guildId, 'advent');
         const post = announcementMessage(ev, door, times.claimEndsAt, cfg.adventPolicy, cur) as Payload;
-        const open = openResultMessage({ event: ev, door, times, outcome: 'claimed', candy: door.candy, policy: cfg.adventPolicy }, cur) as Payload;
-        return { ...post, embeds: [...(post.embeds ?? []), ...(open.embeds ?? [])].slice(0, 10) } as Payload;
+        const open = openResultMessage({ event: ev, door, times, outcome: 'claimed', candy: door.candy, policy: cfg.adventPolicy }, cur, t.bot) as Payload;
+        return { ...post, embeds: [...(post.embeds ?? []), ...(open.embeds ?? [])].slice(0, 10), files: open.files } as Payload;
       },
     };
   });

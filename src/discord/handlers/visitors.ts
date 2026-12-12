@@ -4,7 +4,7 @@ import { fetchAttachmentText } from './season.js';
 import { RARITIES, type HalloweenVisitor, type Rarity } from '../../content/types.js';
 import { audit } from '../../domain/audit.js';
 import { CLASS_LABEL, getClasses, setClass } from '../../domain/classes.js';
-import { consumePending, createPending } from '../../domain/confirmations.js';
+import { consumePending, createPending, FORM_TTL_MS } from '../../domain/confirmations.js';
 import { currencyFor } from '../../domain/currency.js';
 import { tx } from '../../domain/context.js';
 import { UserError } from '../../domain/errors.js';
@@ -61,7 +61,7 @@ function pictureOptions(i: ChatInput): Pick<FormPayload, 'picture' | 'pictureUrl
 }
 
 async function showForm(bot: Bot, i: ChatInput, payload: FormPayload, existing?: HalloweenVisitor) {
-  const token = createPending(bot.ctx, i.guildId, i.user.id, 'visitor.form', payload);
+  const token = createPending(bot.ctx, i.guildId, i.user.id, 'visitor.form', payload, FORM_TTL_MS);
   const input = (id: string, label: string, style: TextInputStyle, value: string | undefined, required: boolean, max: number, placeholder?: string) => {
     const t = new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setRequired(required).setMaxLength(max);
     if (value) t.setValue(value.slice(0, max));
@@ -435,7 +435,7 @@ function itemModal(bot: Bot, guildId: string, userId: string, itemId: string): M
   const found = findItem(currentPack(bot.ctx, guildId), itemId);
   if (!found) throw new UserError('That item no longer exists. Run `/admin game:halloween` again.');
   const { item, visitor } = found;
-  const token = createPending(bot.ctx, guildId, userId, 'item.form', { itemId: item.id });
+  const token = createPending(bot.ctx, guildId, userId, 'item.form', { itemId: item.id }, FORM_TTL_MS);
   const text = (id: string, label: string, value: string | undefined, opts: { required?: boolean; long?: boolean; max: number; description?: string }) => {
     const t = new TextInputBuilder()
       .setCustomId(id)

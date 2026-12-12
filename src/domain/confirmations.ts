@@ -3,14 +3,16 @@ import type { Ctx } from './context.js';
 import { UserError } from './errors.js';
 
 const TTL_MS = 10 * 60_000;
+/** Forms (a door, a visitor, an item) can take a while to fill in, so they stay valid much longer. */
+export const FORM_TTL_MS = 12 * 60 * 60_000;
 
-/** Stores a staff action awaiting a Confirm button press. */
-export function createPending(ctx: Ctx, guildId: string, userId: string, kind: string, payload: unknown): string {
+/** Stores a staff action awaiting a Confirm button press (or a form awaiting submission). */
+export function createPending(ctx: Ctx, guildId: string, userId: string, kind: string, payload: unknown, ttlMs = TTL_MS): string {
   const token = randomBytes(9).toString('base64url');
   ctx.db.prepare('DELETE FROM pending_actions WHERE expires_at < ?').run(ctx.now());
   ctx.db
     .prepare('INSERT INTO pending_actions (token, guild_id, user_id, kind, payload, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(token, guildId, userId, kind, JSON.stringify(payload), ctx.now() + TTL_MS);
+    .run(token, guildId, userId, kind, JSON.stringify(payload), ctx.now() + ttlMs);
   return token;
 }
 

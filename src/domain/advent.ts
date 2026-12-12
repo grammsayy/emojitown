@@ -1,5 +1,6 @@
 import { addDays, localToMs, msToLocalDate } from '../util/time.js';
 import { audit } from './audit.js';
+import { IMAGE_REF } from './images.js';
 import { applyCandy } from './candy.js';
 import { getConfig, type GuildConfig } from './config.js';
 import { tx, type Ctx } from './context.js';
@@ -194,6 +195,7 @@ export interface DoorInput {
 
 function validUrl(v: string | null | undefined): boolean {
   if (!v) return true;
+  if (IMAGE_REF.test(v)) return true; // a picture stored by the bot
   try {
     const u = new URL(v);
     return u.protocol === 'https:' || u.protocol === 'http:';
@@ -341,6 +343,11 @@ export function dueAnnouncements(ctx: Ctx, guildId: string): AdventPostPlan | nu
   }
   if (due.length === 0) return null;
   return due.length === 1 ? { kind: 'daily', event: ev, day: due[0]! } : { kind: 'recovery', event: ev, days: due };
+}
+
+/** Replaces a door's picture (e.g. a Discord link turned into a stored picture). */
+export function setDoorImage(ctx: Ctx, guildId: string, eventId: string, day: number, imageRef: string): void {
+  ctx.db.prepare('UPDATE advent_doors SET image_url = ? WHERE guild_id = ? AND event_id = ? AND day = ?').run(imageRef, guildId, eventId, day);
 }
 
 /** Doors whose time has come but that have no content yet (staff are alerted). */
