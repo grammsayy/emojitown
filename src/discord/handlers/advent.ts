@@ -254,10 +254,11 @@ export function doorPreview(bot: Bot, guildId: string, ev: SeasonEvent, day: num
 }
 
 /** Posts (or re-posts) the announcement for an unlocked door. Existing claims are untouched. */
-export async function postDoor(bot: Bot, guildId: string, ev: SeasonEvent, day: number): Promise<string> {
+/** Posts a door's announcement again: in the Advent channel, or another channel if one is given. */
+export async function postDoor(bot: Bot, guildId: string, ev: SeasonEvent, day: number, channelId?: string | null): Promise<string> {
   const guild = bot.client.guilds.cache.get(guildId)!;
-  const channel = await fetchTextChannel(guild, getChannel(bot.ctx, guildId, 'advent'));
-  if (!channel) throw new UserError('The Advent channel is missing or the bot cannot see it.');
+  const channel = await fetchTextChannel(guild, channelId ?? getChannel(bot.ctx, guildId, 'advent'));
+  if (!channel) throw new UserError(channelId ? `The bot can't post in <#${channelId}>. Check its permissions there.` : 'The Advent channel is missing or the bot cannot see it.');
   const { door, times } = requireUnlocked(bot.ctx, guildId, ev.id, day);
   const msg = await channel.send(announcementMessage(ev, door, times.claimEndsAt, getConfig(bot.ctx, guildId).adventPolicy, currencyFor(bot.ctx, guildId, 'advent')));
   markPosted(bot.ctx, guildId, ev.id, [day], channel.id, msg.id, false);

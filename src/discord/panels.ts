@@ -395,7 +395,10 @@ const LIB: Record<'settings' | 'season' | 'visitor' | 'player', Panel> = {
         description: "Post a door's announcement again",
         emoji: '🔁',
         level: 'moderator',
-        fields: () => [{ kind: 'number', id: 'day', label: 'Door number', min: 1, max: 31, required: true }],
+        fields: () => [
+          { kind: 'number', id: 'day', label: 'Door number', min: 1, max: 31, required: true },
+          { kind: 'channel', id: 'channel', label: 'Post in (optional)', description: 'Empty: the Advent channel', types: [ChannelType.GuildText, ChannelType.GuildAnnouncement] },
+        ],
         run: run('game repost-door'),
       },
       {

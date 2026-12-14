@@ -582,7 +582,8 @@ async function modRepostDoor(bot: Bot, i: ChatInput) {
   const ev = getCurrentEvent(bot.ctx, i.guildId, 'advent');
   if (!ev) throw new UserError("The Advent Calendar isn't live.");
   const day = i.options.getInteger('day', true);
-  const url = await postDoor(bot, i.guildId, ev, day);
+  const where = i.options.getChannel('channel') as { id: string } | null;
+  const url = await postDoor(bot, i.guildId, ev, day, where?.id);
   audit(bot.ctx, { guildId: i.guildId, actorId: i.user.id, action: 'advent.repost', eventId: ev.id, after: { day, url } });
   await reply(i, `Door ${day} announcement posted again: ${url}. Nobody's claims changed.`);
 }
